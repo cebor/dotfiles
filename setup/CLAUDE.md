@@ -47,3 +47,11 @@ apt cannot carry at all comes after: helix on older releases (classic snap), ant
   Between those and `bootstrap.sh`, which brings the `git` that clones the repo, the only thing
   a bare machine needs by hand is the `curl` that fetches the bootstrap; `README.md`'s
   Requirements section says exactly that and should keep saying it.
+
+## Toolchains (`toolchains.sh`)
+
+rustup, pnpm and bun, on both platforms, from their upstream installers with each one's
+shell-config edit switched off (bun's `SHELL=/bin/sh` is deliberate). `cmd_packages` calls it
+after `setup_packages`, so on Linux it runs behind the apt batch that brings `unzip` and `cc`.
+The why — opt-outs, paths, the `~/.bun/_bun` completion — is under "Package sources" in the root
+`CLAUDE.md`.

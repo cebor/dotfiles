@@ -1,8 +1,3 @@
-# Keep $PATH free of duplicates. .exports prepends ~/.local/bin and appends
-# /snap/bin unconditionally, and `exec zsh` — which this repo tells you to run
-# after every change — re-sources them into an environment that already has both.
-typeset -U path PATH
-
 # Homebrew (macOS): sets up PATH and provides `brew --prefix`
 if [ -x /opt/homebrew/bin/brew ]; then
   eval "$(/opt/homebrew/bin/brew shellenv)"
@@ -27,6 +22,14 @@ fi
 # used by `conditional:has_brew` on the omz brew plugin in .zsh_plugins.txt, so
 # that bundle only loads where Homebrew exists (macOS)
 has_brew() { command -v brew &>/dev/null; }
+
+# bun's completion: ~/.bun/_bun starts with `#compdef bun`, so the compinit
+# that antidote runs below (use-omz) picks it up from $fpath. Sourcing the
+# file instead — what bun's installer adds — calls compinit/compdef before the
+# completion system exists. `./dot packages` writes the file.
+if [[ -d $HOME/.bun ]]; then
+  fpath=($HOME/.bun $fpath)
+fi
 
 # guarded so a machine without antidote yet does not error on every shell start
 if command -v antidote &>/dev/null; then

@@ -151,9 +151,17 @@ cmd_configure() {
 cmd_packages() {
   [ $# -eq 0 ] || die "packages takes no options (got: $*)"
 
+  local rc=0
   # shellcheck source=setup/packages.sh
   source "$DOTFILES_ROOT/setup/packages.sh"
-  setup_packages
+  setup_packages || rc=1
+  # toolchains here rather than inside setup_packages: they need neither brew
+  # nor apt (whose macOS branch returns early without brew), and on Linux this
+  # keeps them behind the apt batch that brings unzip and cc
+  # shellcheck source=setup/toolchains.sh
+  source "$DOTFILES_ROOT/setup/toolchains.sh"
+  setup_toolchains || rc=1
+  return "$rc"
 }
 
 cmd_install() {
@@ -418,7 +426,7 @@ cmd_doctor() {
   # a spot check of the things other parts of this repo assume exist, not a
   # mirror of Brewfile/apt.txt — `./dot packages` is the authority on those
   local tool missing="" tools_ok=1
-  for tool in zsh git vim tmux curl starship node kubectl helm yq bat hx; do
+  for tool in zsh git vim tmux curl starship node kubectl helm yq bat hx cargo pnpm bun; do
     has "$tool" || missing="$missing $tool"
   done
   is_macos && { has brew || missing="$missing brew"; }

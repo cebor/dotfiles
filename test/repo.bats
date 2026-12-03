@@ -161,3 +161,26 @@ dot" ]
     return 1
   }
 }
+
+@test "home/.zshenv only sets up the environment" {
+  # every zsh reads it, scripts included, before .zshrc has set up compinit:
+  # bun's own `source ~/.bun/_bun` broke every interactive shell from here.
+  # Comments are filtered out because they explain exactly these words.
+  local zshenv="$REPO/home/.zshenv"
+  [ -f "$zshenv" ]
+  if grep -vE '^[[:space:]]*#' "$zshenv" | grep -nE '(^|[[:space:];])(source|\.)[[:space:]]|compinit|compdef|\$\(|`'; then
+    echo "home/.zshenv may only set variables and PATH"
+    return 1
+  fi
+}
+
+@test "home/.zshrc puts ~/.bun on fpath before antidote loads" {
+  # ~/.bun/_bun is picked up by the compinit inside `antidote load`; added to
+  # fpath afterwards, bun would silently have no completion
+  local zshrc fp load
+  zshrc="$REPO/home/.zshrc"
+  fp="$(grep -nF 'fpath=($HOME/.bun' "$zshrc" | head -n 1 | cut -d: -f1)"
+  load="$(grep -n 'antidote load' "$zshrc" | head -n 1 | cut -d: -f1)"
+  [ -n "$fp" ] && [ -n "$load" ]
+  [ "$fp" -lt "$load" ] || { echo "~/.bun is added to fpath after antidote load"; return 1; }
+}

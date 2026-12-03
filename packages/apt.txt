@@ -75,6 +75,8 @@ ipython3
 universal-ctags             # ctags
 httpie
 nodejs                      # from the NodeSource repo
+unzip                       # the bun installer unpacks with it (setup/toolchains.sh)
+build-essential             # cc as the linker cargo needs (rustup from setup/toolchains.sh)
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Kubernetes / ops
