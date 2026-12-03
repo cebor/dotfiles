@@ -179,7 +179,7 @@ dot" ]
   # fpath afterwards, bun would silently have no completion
   local zshrc fp load
   zshrc="$REPO/home/.zshrc"
-  fp="$(grep -nF 'fpath=($HOME/.bun' "$zshrc" | head -n 1 | cut -d: -f1)"
+  fp="$(grep -nF 'fpath=("$HOME/.bun"' "$zshrc" | head -n 1 | cut -d: -f1)"
   load="$(grep -n 'antidote load' "$zshrc" | head -n 1 | cut -d: -f1)"
   [ -n "$fp" ] && [ -n "$load" ]
   [ "$fp" -lt "$load" ] || { echo "~/.bun is added to fpath after antidote load"; return 1; }

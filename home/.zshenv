@@ -12,18 +12,20 @@
 # after every change — re-sources them into an environment that already has both.
 typeset -U path PATH
 
-if [[ -d $HOME/.cargo/bin ]]; then
-  path=($HOME/.cargo/bin $path)
+# $path stays unquoted below: "$path" would join the whole array into a single
+# element. ("${path[@]}" would work too.)
+if [[ -d "$HOME/.cargo/bin" ]]; then
+  path=("$HOME/.cargo/bin" $path)
 fi
 
-if [[ -d $HOME/.bun/bin ]]; then
-  export BUN_INSTALL=$HOME/.bun
-  path=($BUN_INSTALL/bin $path)
+if [[ -d "$HOME/.bun/bin" ]]; then
+  export BUN_INSTALL="$HOME/.bun"
+  path=("$BUN_INSTALL/bin" $path)
 fi
 
 # the same path on macOS on purpose: setup/toolchains.sh installs pnpm here on
 # both platforms
-if [[ -d $HOME/.local/share/pnpm ]]; then
-  export PNPM_HOME=$HOME/.local/share/pnpm
-  path=($PNPM_HOME/bin $path)
+if [[ -d "$HOME/.local/share/pnpm" ]]; then
+  export PNPM_HOME="$HOME/.local/share/pnpm"
+  path=("$PNPM_HOME/bin" $path)
 fi

@@ -27,8 +27,8 @@ has_brew() { command -v brew &>/dev/null; }
 # that antidote runs below (use-omz) picks it up from $fpath. Sourcing the
 # file instead — what bun's installer adds — calls compinit/compdef before the
 # completion system exists. `./dot packages` writes the file.
-if [[ -d $HOME/.bun ]]; then
-  fpath=($HOME/.bun $fpath)
+if [[ -d "$HOME/.bun" ]]; then
+  fpath=("$HOME/.bun" $fpath)
 fi
 
 # guarded so a machine without antidote yet does not error on every shell start
