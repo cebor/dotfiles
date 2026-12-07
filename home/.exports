@@ -9,6 +9,11 @@ export LANG=en_US.UTF-8
 # omz
 export DISABLE_AUTO_UPDATE=true
 
+# Homebrew: leave casks with `auto_updates true` to their own updater. Since
+# Homebrew 5.2 `brew upgrade` upgrades them whenever the installed bundle is older
+# than the tap; `--greedy` still does.
+[[ "$OSTYPE" == darwin* ]] && export HOMEBREW_NO_UPGRADE_AUTO_UPDATES_CASKS=1
+
 # ~/.local/bin: the dot link, winopen (home/.local/bin) and on Linux the batcat -> bat fallback
 [ -d "$HOME/.local/bin" ] && export PATH="$HOME/.local/bin:$PATH"
 
