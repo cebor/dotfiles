@@ -45,3 +45,12 @@ fi
 if [[ -f "$HOME/.config/omp/common.yml" && -f "$HOME/.config/omp/anthropic.yml" ]]; then
   export PI_CONFIG_FILES="$HOME/.config/omp/common.yml:$HOME/.config/omp/anthropic.yml"
 fi
+
+# omp inside a herdr pane on iTerm2: herdr sets TERM_PROGRAM=herdr and strips
+# LC_TERMINAL and ITERM_SESSION_ID, so omp no longer recognises the terminal and
+# prints [image] placeholders. herdr itself passes kitty graphics through to the
+# outer terminal. ITERM_PROFILE is the iTerm2 variable herdr leaves alone; it
+# comes from the environment the herdr server was started in.
+if [[ -n "$HERDR_ENV" && -n "$ITERM_PROFILE" ]]; then
+  export PI_FORCE_IMAGE_PROTOCOL=kitty
+fi
