@@ -6,7 +6,8 @@
 # (WakeMeOps, the git PPA, NodeSource), then a single apt-get install pulls the
 # whole of packages/apt.txt — helix included, as `hx`, from Ubuntu 26.04 on. Only
 # what apt cannot carry at all is installed after that — helix on older releases
-# (classic snap), antidote (git clone) and starship (upstream installer).
+# (classic snap), antidote (git clone) and starship (upstream installer), plus
+# the zsh completion the bun deb does not ship.
 #
 # The tools all of that needs (curl, gnupg, git, add-apt-repository) come from
 # setup/prereqs.sh, which `./dot install` runs first; this step only checks that
@@ -66,8 +67,8 @@ _apt_source_enabled() {
 }
 
 # WakeMeOps — a signed apt repo (https://docs.wakemeops.com) carrying kubectl,
-# helm, yq and bat, which apt would otherwise not provide in a usable version.
-# Only the two components we want; the installer's default is all five
+# helm, yq, bat, bun and pnpm, which apt would otherwise not provide in a usable
+# version. Only the three components we want; the installer's default is all five
 # (dev devops secops terminal desktop).
 #
 # The guard is the components line, not `has kubectl` — the same reason the
@@ -75,7 +76,7 @@ _apt_source_enabled() {
 # $components has to reach machines that already have the repo, and `has` would
 # leave them on the old set forever.
 _apt_repo_wakemeops() {
-  local components="devops terminal"
+  local components="dev devops terminal"
   local sources="/etc/apt/sources.list.d/wakemeops.sources"
   # a release upgrade switches the file off with `Enabled: no` rather than
   # removing it — that is no repo
@@ -95,7 +96,7 @@ _apt_repo_wakemeops() {
          | sudo bash -s '$components'"; then
     return 0
   fi
-  err "could not add the WakeMeOps repo — kubectl, helm, yq and bat will be missing"
+  err "could not add the WakeMeOps repo — kubectl, helm, yq, bat, bun and pnpm will be missing"
   return 1
 }
 
@@ -152,6 +153,23 @@ _apt_repo_node() {
   # `nodejs`, so the run does end with a node — just an older one
   warn "could not add the NodeSource repo — nodejs will come from the distro (stale)"
   return 0
+}
+
+# bun's zsh completion, for the fpath entry home/.zshrc adds before antidote
+# loads. The WakeMeOps deb ships the bare binary; on macOS the brew formula
+# generates its own. Rewritten on every run so it follows the installed bun;
+# via a temp file so a failed run never leaves a truncated _bun behind.
+# `bun completions` prints to a non-tty stdout and picks the shell from $SHELL.
+_apt_bun_completions() {
+  if ! has bun && [ -z "$DRY_RUN" ]; then
+    return 0
+  fi
+  if run bash -c 'mkdir -p "$HOME/.bun" && SHELL=zsh bun completions > "$HOME/.bun/_bun.tmp" && mv "$HOME/.bun/_bun.tmp" "$HOME/.bun/_bun"'; then
+    ok_run "bun completions written to ~/.bun/_bun" "would write bun completions to ~/.bun/_bun"
+  else
+    run rm -f "$HOME/.bun/_bun.tmp"
+    warn "could not write bun completions"
+  fi
 }
 
 setup_packages_linux() {
@@ -279,6 +297,8 @@ setup_packages_linux() {
       failed=$((failed + 1))
     fi
   fi
+
+  _apt_bun_completions
 
   # `bat` normally comes from WakeMeOps and is called `bat`. When that repo is not
   # available the name resolves to the distro's own package instead, whose binary

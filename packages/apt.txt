@@ -75,7 +75,8 @@ ipython3
 universal-ctags             # ctags
 httpie
 nodejs                      # from the NodeSource repo
-unzip                       # the bun installer unpacks with it (setup/toolchains.sh)
+bun                         # from WakeMeOps (dev component)
+pnpm                        # from WakeMeOps (dev component)
 build-essential             # cc as the linker cargo needs (rustup from setup/toolchains.sh)
 
 # ─────────────────────────────────────────────────────────────────────────────

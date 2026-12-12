@@ -73,8 +73,8 @@ Three phases, each runnable on its own:
    ([WakeMeOps](https://docs.wakemeops.com/), the git PPA, NodeSource) first, then everything in
    `packages/apt.txt` in one go (helix as `hx` from Ubuntu 26.04 on), then antidote, starship and,
    on older releases, the helix snap, which apt cannot provide. On both platforms it then installs
-   the toolchains — rustup, pnpm and bun — from their upstream installers, with their shell-config
-   edits switched off.
+   rustup from its upstream installer, which puts `~/.cargo/bin` on PATH itself via the local
+   `~/.zshenv`; bun and pnpm are ordinary packages (WakeMeOps on Linux, Homebrew on macOS).
 3. **configure** — imperative settings that are not files: the locale, `git config --global`, the
    login shell, vim-plug, and `defaults write` on macOS.
 
@@ -98,7 +98,6 @@ manifest at `~/.local/state/dotfiles/manifest`.
 ├── bootstrap.sh           # curl-able: installs git and clones this repo, nothing more
 ├── dot                    # the only entrypoint
 ├── home/                  # mirrored 1:1 into $HOME
-│   ├── .zshenv            #   PATH for cargo/pnpm/bun, read by every zsh
 │   ├── .zshrc             #   sources .exports/.aliases/.functions, then antidote + starship
 │   ├── .exports           #   environment variables
 │   ├── .aliases           #   command shortcuts
@@ -117,7 +116,7 @@ manifest at `~/.local/state/dotfiles/manifest`.
 │   ├── packages.sh        #   dispatches to brew bundle or packages-linux.sh
 │   ├── packages-linux.sh  #   apt sources, then the apt list, then the rest
 │   ├── locale.sh          #   generate the LANG from home/.exports (Linux)
-│   ├── toolchains.sh      #   rustup, pnpm, bun via their upstream installers
+│   ├── toolchains.sh      #   rustup via its upstream installer
 │   ├── git.sh shell.sh vim.sh
 │   └── macos-defaults.sh  #   defaults write / scutil
 ├── packages/
@@ -268,8 +267,7 @@ manifest carrying forward a link it failed to remove — in `link_tree` *and* in
 stdout/stderr split, that `~/.local/bin/dot` never enters the manifest, that `dot` still works when
 invoked through that link, that the last line of `dot` is a group ending in `exit`, the two literal
 carriage returns in `home/.config/git/ignore`, that `home/.zshrc` defines `has_brew` before
-`antidote load`, that `home/.zshenv` only sets the environment, and that `home/.zshrc` puts
-`~/.bun` on fpath before `antidote load`. `CLAUDE.md`
+`antidote load`, and that `home/.zshrc` puts `~/.bun` on fpath before `antidote load`. `CLAUDE.md`
 keeps the authoritative list; this one has to match it. Changing one of those on purpose means
 changing its test; having one break by accident is the point.
 

@@ -13,6 +13,10 @@ brew "python"
 brew "ipython"
 brew "ctags"
 brew "node"
+# a fully qualified name: brew bundle taps oven-sh/bun itself; trusted: is what
+# Homebrew 6's tap trust needs, for this one formula rather than the whole tap
+brew "oven-sh/bun/bun", trusted: true
+brew "pnpm"
 brew "helix"
 brew "httpie"
 brew "gpg"

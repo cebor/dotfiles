@@ -8,10 +8,11 @@ conventions that apply everywhere.
 `setup/packages-linux.sh` adds every third-party apt source up front, then **one** `apt-get install`
 pulls the whole of `packages/apt.txt` — helix included, as `hx`, from Ubuntu 26.04 on. Only what
 apt cannot carry at all comes after: helix on older releases (classic snap), antidote (git clone
-`~/.antidote`) and starship (upstream installer).
+`~/.antidote`) and starship (upstream installer), plus `~/.bun/_bun`, the zsh completion the bun
+deb does not ship (`_apt_bun_completions`).
 
-- Sources: **WakeMeOps** (`deb.wakemeops.com`, components `devops terminal`) for `kubectl`,
-  `helm`, `yq` and `bat`; the **git PPA** (`ppa:git-core/ppa` — upstream's own stable build);
+- Sources: **WakeMeOps** (`deb.wakemeops.com`, components `dev devops terminal`) for `kubectl`,
+  `helm`, `yq`, `bat`, `bun` and `pnpm`; the **git PPA** (`ppa:git-core/ppa` — upstream's own stable build);
   **NodeSource** for `nodejs`, pinned to an explicit major (`local major` in `_apt_repo_node`) —
   `setup_current.x` would write whichever major is current that day, and the guard would keep
   every machine on it forever.
@@ -50,8 +51,6 @@ apt cannot carry at all comes after: helix on older releases (classic snap), ant
 
 ## Toolchains (`toolchains.sh`)
 
-rustup, pnpm and bun, on both platforms, from their upstream installers with each one's
-shell-config edit switched off (bun's `SHELL=/bin/sh` is deliberate). `cmd_packages` calls it
-after `setup_packages`, so on Linux it runs behind the apt batch that brings `unzip` and `cc`.
-The why — opt-outs, paths, the `~/.bun/_bun` completion — is under "Package sources" in the root
-`CLAUDE.md`.
+rustup, on both platforms, from its upstream installer, which adds `. "$HOME/.cargo/env"` to the
+local `~/.zshenv`, `~/.profile` and `~/.bashrc` itself. `cmd_packages` calls it after
+`setup_packages`, so on Linux it runs behind the apt batch that brings `cc`.

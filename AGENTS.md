@@ -109,12 +109,15 @@ so a stray macOS turd in `home/` never lands in `$HOME`.
 ### Package sources
 
 - **macOS**: `packages/Brewfile` (`brew` CLI, `cask` GUI, `mas` App Store — casks/mas are macOS-only).
+  bun from the `oven-sh/bun` tap (its formula generates the zsh completion), pnpm from
+  homebrew-core.
 - **Linux**: sources first, packages second. `setup/packages-linux.sh` adds every third-party apt
-  source up front, then **one** `apt-get install` pulls the whole of `packages/apt.txt` — helix
-  included, as `hx`, from Ubuntu 26.04 on. Only what apt cannot carry at all comes after: helix
-  on older releases (classic snap — the PPA it used to come from stopped at Ubuntu 24.10),
-  antidote (git clone `~/.antidote`) and starship (upstream
-  installer). The sources themselves — which repo, which guard, which failure policy — are
+  source up front, then **one** `apt-get install` pulls the whole of `packages/apt.txt` — bun and
+  pnpm included, from WakeMeOps' `dev` component — helix included, as `hx`, from Ubuntu 26.04 on.
+  Only what apt cannot carry at all comes after: helix on older releases (classic snap — the PPA
+  it used to come from stopped at Ubuntu 24.10), antidote (git clone `~/.antidote`) and starship
+  (upstream installer), plus `~/.bun/_bun`, the zsh completion the bun deb does not ship. The
+  sources themselves — which repo, which guard, which failure policy — are
   documented in `setup/CLAUDE.md`, next to the code that adds them.
 - `packages/apt.txt` is the only place Linux package names live. Line format:
   `name [@tag] [# comment]`, with the optional tag one of `@wsl`, `@!wsl` or `@ubuntu` — that is
@@ -128,17 +131,17 @@ so a stray macOS turd in `home/` never lands in `$HOME`.
   a typo'd tag is indistinguishable from a real one, and installing anyway would be the wrong
   guess as often as not.
 - **Toolchains (both platforms)**: `setup/toolchains.sh` (`setup_toolchains`, called by
-  `cmd_packages` after `setup_packages`) installs rustup, pnpm and bun from their upstream curl
-  installers — install only, they update themselves. Each installer would otherwise edit the shell
-  config, which through the linked `~/.zshrc` means `home/.zshrc`, so each runs with its opt-out:
-  rustup `--no-modify-path`, pnpm `PNPM_NO_MODIFY_PATH=1` (plus `PNPM_HOME` pinned to
-  `~/.local/share/pnpm`, macOS included), bun `SHELL=/bin/sh` — bun has no opt-out and picks the
-  rc file by `basename "$SHELL"`; its `*)` branch is the only one that writes nothing.
-  `~/.bun/_bun` is regenerated on every run (`SHELL=zsh bun completions`, via a temp file).
-  `home/.zshenv` puts `~/.cargo/bin`, `~/.local/share/pnpm/bin` and `~/.bun/bin` on PATH; the
-  skip guards test those absolute paths, not `has`. `unzip` (the bun installer) and
-  `build-essential` (`cc` for cargo) are in `apt.txt` for these tools; do **not** add `cargo`,
-  `rustc`, `pnpm` or `bun` to `apt.txt` or the Brewfile — they would shadow the installer versions.
+  `cmd_packages` after `setup_packages`) installs rustup from its upstream installer and lets it
+  put `~/.cargo/bin` on PATH itself: it appends `. "$HOME/.cargo/env"` to `~/.zshenv`,
+  `~/.profile` and `~/.bashrc`. The repo deliberately carries **no** `home/.zshenv`, because
+  installers keep editing that file; as a local file it can take their edits without
+  them landing in the repo. Install only, rustup updates itself. `build-essential` (`cc` for
+  cargo) is in `apt.txt` for rustup. Do **not** add `cargo`/`rustc` to `apt.txt` or the Brewfile,
+  they would shadow rustup's.
+- **Global bins**: bun's (`~/.bun/bin`, where `bun add -g` puts `omp`) goes on PATH in
+  `home/.exports`, guarded on the directory. pnpm's is deliberately not on PATH: nothing is
+  installed globally with it, and pnpm 11+ refuses `pnpm add -g` until `$PNPM_HOME/bin` is.
+  Never fix that with `pnpm setup`, which writes into the linked `~/.zshrc`.
 
 ## Project Conventions
 
@@ -200,9 +203,8 @@ subshells. Use `[[ "$OSTYPE" == ... ]]` globs and `command -v`; for the two prob
 zsh answers without one: `$TTY` instead of `$(tty)`, and `"$(</proc/version)"` instead of a `grep`
 pipeline (same test as `is_wsl`, which these files may not source). `test/repo.bats` asserts the
 no-sourcing half, anchored at column 0 — `svenv` sourcing a venv's `activate` from inside a function
-body costs a shell start nothing. `home/.zshenv` is read by *every* zsh, scripts and `zsh -c`
-included, and before `.zshrc`: environment only — no output, no `source`, no completions, no
-forks. Completions go on `$fpath` in `.zshrc`, before `antidote load` (its compinit picks them up).
+body costs a shell start nothing. Completions go on `$fpath` in `.zshrc`, before `antidote load`
+(its compinit picks them up).
 
 ### Tests
 
@@ -217,8 +219,8 @@ a global rather than echoing, the manifest carrying forward a link it failed to 
 the manifest, that `dot` still works when invoked through that link, that the last line of `dot`
 is a group ending in `exit`, the two literal carriage
 returns in `home/.config/git/ignore`, that `home/.zshrc` defines `has_brew` before
-`antidote load`, that `home/.zshenv` only sets the environment, and that `home/.zshrc` puts
-`~/.bun` on fpath before `antidote load`. `README.md` repeats the list; keep the two in step.
+`antidote load`, and that `home/.zshrc` puts `~/.bun` on fpath before `antidote load`.
+`README.md` repeats the list; keep the two in step.
 **A change to one of those is a change to its test** — if a documented invariant is not asserted
 anywhere, it is prose, which is the state this suite was written to end. New invariants come with
 a test.

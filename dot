@@ -155,9 +155,9 @@ cmd_packages() {
   # shellcheck source=setup/packages.sh
   source "$DOTFILES_ROOT/setup/packages.sh"
   setup_packages || rc=1
-  # toolchains here rather than inside setup_packages: they need neither brew
+  # toolchains here rather than inside setup_packages: rustup needs neither brew
   # nor apt (whose macOS branch returns early without brew), and on Linux this
-  # keeps them behind the apt batch that brings unzip and cc
+  # keeps it behind the apt batch that brings cc (build-essential)
   # shellcheck source=setup/toolchains.sh
   source "$DOTFILES_ROOT/setup/toolchains.sh"
   setup_toolchains || rc=1

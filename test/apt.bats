@@ -9,6 +9,8 @@
 # echoing. In a `pkgs="$(_apt_read_list)"` the warn below would land in $pkgs as
 # if it were a package name, and its $LOG_WARNINGS increment would die with the
 # subshell — both of which are asserted here.
+#
+# Also _apt_bun_completions, which only runs `bun` and writes under $HOME.
 
 load helper
 
@@ -173,6 +175,40 @@ git'
     > "$APT_SOURCES_DIR/old.list"
   _apt_source_enabled 'deb\.nodesource\.com/node_26\.x'
   if _apt_source_enabled 'node_24\.x'; then return 1; fi
+}
+
+@test "bun completions are written for zsh" {
+  # echoes the shell it was asked for, which is what picks the script bun prints
+  stub_script bun 'printf "SHELL=%s %s\n" "$SHELL" "$*"'
+
+  _apt_bun_completions >/dev/null
+
+  # the sandbox $HOME starts empty, so this also covers creating ~/.bun
+  [ "$(cat "$HOME/.bun/_bun")" = "SHELL=zsh completions" ]
+  [ ! -e "$HOME/.bun/_bun.tmp" ]
+}
+
+@test "a failed bun completions run leaves no file behind" {
+  stub_bin bun 1
+
+  _apt_bun_completions >/dev/null
+
+  [ ! -e "$HOME/.bun/_bun" ]
+  [ ! -e "$HOME/.bun/_bun.tmp" ]
+  [ "$LOG_WARNINGS" -eq 1 ]
+  [ "$LOG_ERRORS" -eq 0 ]
+}
+
+@test "a dry run writes no bun completions" {
+  local before
+  DRY_RUN=1
+  stub_bin bun
+  before="$(snapshot_fs "$HOME")"
+
+  _apt_bun_completions >/dev/null
+
+  [ "$before" = "$(snapshot_fs "$HOME")" ]
+  if stub_called bun; then return 1; fi
 }
 
 @test "a PPA for another release does not count" {
