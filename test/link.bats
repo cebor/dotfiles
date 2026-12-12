@@ -2,7 +2,7 @@
 #
 # lib/link.sh — the symlink engine.
 #
-# This is where the subtle rules from CLAUDE.md live: files are linked but
+# This is where the subtle rules from AGENTS.md live: files are linked but
 # directories are mirrored, the branch order in _link_state, "if the backup fails
 # leave the file alone", and the manifest as the only record that will ever find
 # a renamed link again. None of that is enforced by anything but these tests.
@@ -477,7 +477,7 @@ teardown() { teardown_sandbox; }
 }
 
 @test "link_unlink keeps a link it could not remove in the manifest" {
-  # CLAUDE.md: *both* link_tree and link_unlink carry entries they failed to
+  # AGENTS.md: *both* link_tree and link_unlink carry entries they failed to
   # remove into the new manifest. link_tree's half is covered above; this is the
   # other one, and it matters more here — link_unlink drops the manifest
   # otherwise, and the record is the only thing that will ever find the link again.

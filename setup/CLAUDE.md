@@ -1,6 +1,6 @@
 # setup/
 
-Guidance for the phase scripts. See the root `CLAUDE.md` for the architecture and the shell-script
+Guidance for the phase scripts. See the root `AGENTS.md` for the architecture and the shell-script
 conventions that apply everywhere.
 
 ## Third-party apt sources (`packages-linux.sh`)

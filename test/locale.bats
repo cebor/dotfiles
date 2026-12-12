@@ -4,7 +4,7 @@
 # and needs root, so what is testable is the part that decides *which* locale is
 # wanted and whether it is there.
 #
-# The rule from CLAUDE.md: home/.exports is the single source of truth for LANG,
+# The rule from AGENTS.md: home/.exports is the single source of truth for LANG,
 # so this must read the file, never $LANG from the environment — the process
 # running ./dot need never have sourced it.
 

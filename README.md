@@ -203,20 +203,6 @@ deleted files.
 Backups of replaced files live in `~/.dotfiles-backup/<timestamp>/` and are never deleted
 automatically.
 
-Coming from the older rsync-based layout, `$HOME` still holds real copies rather than links — the
-first `./dot sync` backs each one up before linking. What it cannot clean up is what the old
-layout wrote into `~/.gitconfig`: `3a01b9b` dropped the migration guards along with
-`core.excludesfile` itself, both machines being past that point. On one that is not, clear the two
-settings by hand — a `core.excludesfile` still naming `~/.gitignore_global` hides
-`~/.config/git/ignore` entirely, because git reads the file that setting names rather than both:
-
-```sh
-git config --global --unset core.excludesfile
-git config --global --unset core.attributesfile
-```
-
-The files themselves, `~/.gitignore_global` and `~/.gitattributes_global`, are yours to delete.
-
 ## Requirements
 
 macOS or Ubuntu (incl. WSL2), `curl` to fetch the bootstrap, and `sudo` rights for package
@@ -261,15 +247,9 @@ would skip and the run would go green for the wrong reason.
 executor.
 
 What the tests are for is less "does bash work" than pinning the decisions this repo documents but
-cannot otherwise enforce: the branch order in `_link_state`, that a dry run writes nothing at all,
-the argument re-quoting in `run`, `_apt_read_list` filling a global rather than echoing, the
-manifest carrying forward a link it failed to remove — in `link_tree` *and* in `link_unlink` — the
-stdout/stderr split, that `~/.local/bin/dot` never enters the manifest, that `dot` still works when
-invoked through that link, that the last line of `dot` is a group ending in `exit`, the two literal
-carriage returns in `home/.config/git/ignore`, that `home/.zshrc` defines `has_brew` before
-`antidote load`, and that `home/.zshrc` puts `~/.bun` on fpath before `antidote load`. `CLAUDE.md`
-keeps the authoritative list; this one has to match it. Changing one of those on purpose means
-changing its test; having one break by accident is the point.
+cannot otherwise enforce — the branch order in `_link_state`, that a dry run writes nothing at all,
+and the like. The full list lives in `AGENTS.md` under Tests. Changing one of those on purpose
+means changing its test; having one break by accident is the point.
 
 ## License
 

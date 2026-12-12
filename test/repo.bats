@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 #
-# Conventions from CLAUDE.md that are properties of the repo rather than of any
+# Conventions from AGENTS.md that are properties of the repo rather than of any
 # one function — the kind of thing that gets "cleaned up" by someone who has not
 # read the comment explaining why it is that way.
 

@@ -3,7 +3,7 @@
 # lib/log.sh — the output helpers every other step reports through.
 #
 # Two things here are load-bearing beyond "it prints something": the re-quoting
-# in `run` (CLAUDE.md: the dry-run line has to be pasteable, so argument
+# in `run` (AGENTS.md: the dry-run line has to be pasteable, so argument
 # boundaries and a literal ~ must survive), and the channel split (the whole run
 # report on stdout so `./dot install | tee log` keeps its order, prompts on
 # stderr so they stay visible when stdout is piped).

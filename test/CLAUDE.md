@@ -1,6 +1,6 @@
 # test/
 
-The bats suite behind `./dot test`. The root `CLAUDE.md` says *why* the suite exists and which
+The bats suite behind `./dot test`. The root `AGENTS.md` says *why* the suite exists and which
 invariants it guards — a change to one of those is a change to its test. This file is the harness
 mechanics.
 

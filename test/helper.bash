@@ -1,6 +1,6 @@
 # Shared setup for the bats suites. Sourced as `load helper` from every *.bats.
 #
-# The repo is testable as it stands (see CLAUDE.md): nothing under lib/ or setup/
+# The repo is testable as it stands (see AGENTS.md): nothing under lib/ or setup/
 # runs at source time, and the paths link.sh works on are plain globals. So a test
 # only has to point $HOME and $XDG_STATE_HOME at a temp dir and source normally —
 # no root, no network, and nothing in the real $HOME is ever touched.
