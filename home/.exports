@@ -22,10 +22,6 @@ typeset -U path PATH
 # ~/.local/bin: the dot link, winopen (home/.local/bin) and on Linux the batcat -> bat fallback
 [ -d "$HOME/.local/bin" ] && export PATH="$HOME/.local/bin:$PATH"
 
-# where `bun add -g` puts commands (omp, for ompl/ompc in home/.functions). bun
-# itself is a package (/usr/bin, Homebrew); this is only its global bin dir.
-[ -d "$HOME/.bun/bin" ] && export PATH="$HOME/.bun/bin:$PATH"
-
 # snap binaries on PATH (Linux)
 [ -d /snap/bin ] && export PATH="$PATH:/snap/bin"
 

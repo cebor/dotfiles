@@ -138,10 +138,10 @@ so a stray macOS turd in `home/` never lands in `$HOME`.
   them landing in the repo. Install only, rustup updates itself. `build-essential` (`cc` for
   cargo) is in `apt.txt` for rustup. Do **not** add `cargo`/`rustc` to `apt.txt` or the Brewfile,
   they would shadow rustup's.
-- **Global bins**: bun's (`~/.bun/bin`, where `bun add -g` puts `omp`) goes on PATH in
-  `home/.exports`, guarded on the directory. pnpm's is deliberately not on PATH: nothing is
-  installed globally with it, and pnpm 11+ refuses `pnpm add -g` until `$PNPM_HOME/bin` is.
-  Never fix that with `pnpm setup`, which writes into the linked `~/.zshrc`.
+- **Global bins**: neither bun's (`~/.bun/bin`) nor pnpm's (`$PNPM_HOME/bin`) is on PATH —
+  nothing is installed globally with either (`omp` lives in `~/.local/bin`). pnpm 11+ refuses
+  `pnpm add -g` until its bin directory is on PATH; never fix that with `pnpm setup`, which
+  writes into the linked `~/.zshrc`.
 
 ## Project Conventions
 
