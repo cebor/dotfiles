@@ -19,6 +19,8 @@ brew "oven-sh/bun/bun", trusted: true
 brew "pnpm"
 brew "helix"
 brew "httpie"
+brew "gh"
+brew "glab"
 brew "gpg"
 brew "ykman"
 brew "tree"

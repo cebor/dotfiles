@@ -82,13 +82,54 @@ teardown() { teardown_sandbox; }
   [ "$(login_shell_path)" = "/bin/zsh" ]
 }
 
+@test "is_arch matches Arch and its derivatives by ID and ID_LIKE" {
+  os_release_fixture arch ""
+  is_arch
+  os_release_fixture cachyos arch
+  is_arch
+  os_release_fixture endeavouros arch
+  is_arch
+  os_release_fixture manjaro "arch archlinux"
+  is_arch
+
+  os_release_fixture ubuntu debian
+  if is_arch; then return 1; fi
+  # CachyOS's own os-release links to archlinux.org — a URL is not a family
+  os_release_fixture someos "" 'PRIVACY_POLICY_URL="https://terms.archlinux.org/"'
+  if is_arch; then return 1; fi
+  # a substring of a word is not the word
+  os_release_fixture archery "monarch"
+  if is_arch; then return 1; fi
+  # an ID_LIKE inherited from the environment is not the file's
+  os_release_fixture ubuntu debian
+  if ID_LIKE=arch is_arch; then return 1; fi
+  # no os-release at all (macOS)
+  OS_RELEASE_FILE="$SANDBOX/missing"
+  if is_arch; then return 1; fi
+}
+
+@test "is_ubuntu and os_codename read the os-release they are pointed at" {
+  os_release_fixture ubuntu debian 'VERSION_CODENAME=resolute'
+  is_ubuntu
+  [ "$(os_codename)" = "resolute" ]
+
+  # a derivative answers with its Ubuntu base
+  os_release_fixture linuxmint "ubuntu debian" 'VERSION_CODENAME=zena' 'UBUNTU_CODENAME=noble'
+  is_ubuntu
+  [ "$(os_codename)" = "noble" ]
+
+  os_release_fixture cachyos arch
+  if is_ubuntu; then return 1; fi
+}
+
 @test "the wsl and ubuntu predicates answer without erroring" {
   # both read hardcoded system paths, so only their contract is testable here:
   # a clean true/false, never a stray message or a non-boolean status
   local out
-  out="$( { is_wsl; is_ubuntu; } 2>&1 || true )"
+  out="$( { is_wsl; is_ubuntu; is_arch; } 2>&1 || true )"
   [ -z "$out" ]
 
   if is_wsl; then true; else true; fi
   if is_ubuntu; then true; else true; fi
+  if is_arch; then true; else true; fi
 }

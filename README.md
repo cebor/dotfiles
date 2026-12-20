@@ -1,7 +1,7 @@
 # dotfiles
 
-Personal dotfiles for **macOS** and **WSL2 (Ubuntu)**. One entrypoint, symlinked configs,
-the same command on both platforms.
+Personal dotfiles for **macOS**, **WSL2 (Ubuntu)** and **Arch (CachyOS)**. One entrypoint,
+symlinked configs, the same command on every platform.
 
 The platform is detected at runtime, so `./dot install` does the right thing on either machine.
 Configs are **symlinked** out of this repo into `$HOME`, which means editing `~/.zshrc` edits the
@@ -15,7 +15,7 @@ On a fresh machine, where not even `git` is installed:
 curl -fsSL https://gitlab.stkn.org/felix/dotfiles/-/raw/main/bootstrap.sh | bash
 ```
 
-That installs `git` (apt on Linux, Xcode CLI tools on macOS), clones the repo to `~/code/dotfiles`
+That installs `git` (apt or pacman on Linux, Xcode CLI tools on macOS), clones the repo to `~/code/dotfiles`
 and stops — nothing else is touched. Then:
 
 ```sh
@@ -45,7 +45,7 @@ After the first `exec zsh`, `dot` is on your `$PATH` — `sync` links it into `~
 | --- | --- |
 | `./dot install` | Everything: prerequisites → sync → packages → configure |
 | `./dot sync` | Symlink `home/` into `$HOME` — dotfiles and configs only |
-| `./dot packages` | Install packages: `Brewfile` on macOS, apt sources + `apt.txt` on Linux |
+| `./dot packages` | Install packages: `Brewfile` on macOS, apt sources + `apt.txt` on Ubuntu, `pacman.txt` on Arch |
 | `./dot configure` | Apply configuration: locale, git, login shell, vim, macOS defaults |
 | `./dot update` | Fast-forward the checkout to its upstream, then re-link |
 | `./dot doctor` | Health check: links, tools, login shell, locale, git identity |
@@ -72,9 +72,12 @@ Three phases, each runnable on its own:
 2. **packages** — `brew bundle` against `packages/Brewfile` on macOS; on Linux the apt sources
    ([WakeMeOps](https://docs.wakemeops.com/), the git PPA, NodeSource) first, then everything in
    `packages/apt.txt` in one go (helix as `hx` from Ubuntu 26.04 on), then antidote, starship and,
-   on older releases, the helix snap, which apt cannot provide. On both platforms it then installs
+   on older releases, the helix snap, which apt cannot provide. On Arch and its derivatives it is
+   `packages/pacman.txt` in one pacman transaction (with a full system upgrade — Arch has no
+   partial ones), then antidote. Everywhere it then installs
    rustup from its upstream installer, which puts `~/.cargo/bin` on PATH itself via the local
-   `~/.zshenv`; bun and pnpm are ordinary packages (WakeMeOps on Linux, Homebrew on macOS).
+   `~/.zshenv`; bun and pnpm are ordinary packages (WakeMeOps on Ubuntu, the official repos on
+   Arch, Homebrew on macOS).
 3. **configure** — imperative settings that are not files: the locale, `git config --global`, the
    login shell, vim-plug, and `defaults write` on macOS.
 
@@ -112,16 +115,18 @@ manifest at `~/.local/state/dotfiles/manifest`.
 │   ├── log.sh             #   section/info/ok/warn/err, prompts, dry-run `run`
 │   └── link.sh            #   symlink engine: link, backup, prune, status
 ├── setup/                 # one file per step, one function each
-│   ├── prereqs.sh         #   Xcode CLI tools + Homebrew / the apt prerequisites
-│   ├── packages.sh        #   dispatches to brew bundle or packages-linux.sh
-│   ├── packages-linux.sh  #   apt sources, then the apt list, then the rest
+│   ├── prereqs.sh         #   Xcode CLI tools + Homebrew / the apt or pacman prerequisites
+│   ├── packages.sh        #   dispatches to brew bundle, packages-apt.sh or packages-pacman.sh
+│   ├── packages-apt.sh    #   apt sources, then the apt list, then the rest
+│   ├── packages-pacman.sh #   the pacman list, then the rest
 │   ├── locale.sh          #   generate the LANG from home/.exports (Linux)
 │   ├── toolchains.sh      #   rustup via its upstream installer
 │   ├── git.sh shell.sh vim.sh
 │   └── macos-defaults.sh  #   defaults write / scutil
 ├── packages/
 │   ├── Brewfile           #   brew, cask, mas
-│   └── apt.txt            #   apt list: name [@tag] [# comment]
+│   ├── apt.txt            #   apt list: name [@tag] [# comment]
+│   └── pacman.txt         #   pacman list, same format
 └── test/                  # bats suite, run by ./dot test
     ├── helper.bash        #   sandbox $HOME, command stubs, filesystem snapshots
     ├── *.bats             #   one file per unit under test, plus cli.bats end to end
@@ -162,17 +167,20 @@ which Ubuntu 26.04 no longer ships) hands the file to Windows.
 
 ## Platform differences
 
-| | macOS | Linux / WSL2 |
-| --- | --- | --- |
-| Packages | `packages/Brewfile` (brew, cask, mas) | `packages/apt.txt` (+ WakeMeOps, git PPA, NodeSource), helix as `hx` (a snap before 26.04) |
-| Prerequisites | Xcode CLI tools + Homebrew | apt: `git`, `curl`, `ca-certificates`, `gnupg`, `software-properties-common` |
-| Git credentials | `osxkeychain` | libsecret, else 1 h cache |
-| Clipboard | native `pbcopy`/`pbpaste` | shims in `home/.functions` |
-| Browser | native `open` | `winopen` under WSL, overriding xdg-utils' `open`; `xdg-open` otherwise |
-| `bat` | `bat` | `bat` from WakeMeOps; the distro's own ships as `batcat`, symlinked to `~/.local/bin/bat` |
-| SSH `UseKeychain` | honoured | ignored via `IgnoreUnknown` |
-| Locale | every locale ships precompiled | `LANG` from `home/.exports` generated by `setup/locale.sh` |
-| System settings | `setup/macos-defaults.sh` | n/a |
+| | macOS | Ubuntu / WSL2 | Arch / CachyOS |
+| --- | --- | --- | --- |
+| Packages | `packages/Brewfile` (brew, cask, mas) | `packages/apt.txt` (+ WakeMeOps, git PPA, NodeSource), helix as `hx` (a snap before 26.04) | `packages/pacman.txt`, official repos only; `wrk` (AUR) is left out |
+| Prerequisites | Xcode CLI tools + Homebrew | apt: `git`, `curl`, `ca-certificates`, `gnupg`, `software-properties-common` | pacman: `git`, `curl`, `ca-certificates` |
+| System update (`upg`) | `softwareupdate` | `apt full-upgrade` + `autoremove` | `pacman -Syu` |
+| Git credentials | `osxkeychain` | 1 h cache (libsecret if a helper is on PATH) | libsecret (git ships the helper) |
+| Clipboard | native `pbcopy`/`pbpaste` | shims in `home/.functions` | shims in `home/.functions` |
+| Browser | native `open` | `winopen` under WSL, overriding xdg-utils' `open`; `xdg-open` otherwise | `xdg-open` |
+| `bat` | `bat` | `bat` from WakeMeOps; the distro's own ships as `batcat`, symlinked to `~/.local/bin/bat` | `bat` |
+| helix | `hx` | `hx` | ships as `helix`, symlinked to `~/.local/bin/hx` |
+| `yq` | `yq` | `yq` from WakeMeOps | `go-yq` (Arch's `yq` is the python wrapper) |
+| SSH `UseKeychain` | honoured | ignored via `IgnoreUnknown` | ignored via `IgnoreUnknown` |
+| Locale | every locale ships precompiled | `LANG` from `home/.exports` generated by `setup/locale.sh` | same |
+| System settings | `setup/macos-defaults.sh` | n/a | n/a |
 
 OS differences inside config files are handled inline (`[[ "$OSTYPE" == darwin* ]]`), so every
 config exists exactly once.
@@ -183,7 +191,7 @@ config exists exactly once.
 | --- | --- |
 | Add an alias | edit `home/.aliases` → `exec zsh` (it is already linked) |
 | Add a config file | put it at its `$HOME` path under `home/` → `./dot sync` |
-| Add a package | edit `packages/Brewfile` or `packages/apt.txt` → `./dot packages` |
+| Add a package | edit `packages/Brewfile`, `packages/apt.txt` and `packages/pacman.txt` → `./dot packages` |
 | Add a zsh plugin | edit `home/.zsh_plugins.txt` → `exec zsh` |
 | Change a macOS setting | edit `setup/macos-defaults.sh` → `./dot configure macos` |
 | Change the locale | edit `LANG` in `home/.exports` → `./dot configure locale` |
@@ -205,10 +213,11 @@ automatically.
 
 ## Requirements
 
-macOS or Ubuntu (incl. WSL2), `curl` to fetch the bootstrap, and `sudo` rights for package
-installation. Nothing else has to be installed by hand: `bootstrap.sh` brings the `git` that clones
-the repo, and `curl`, `gnupg` and the rest are prerequisites `./dot install` installs for itself, in
-its own first phase, before it adds the apt sources that need them.
+macOS, Ubuntu (incl. WSL2) or Arch and its derivatives (CachyOS, EndeavourOS, …), `curl` to fetch
+the bootstrap, and `sudo` rights for package installation. Nothing else has to be installed by
+hand: `bootstrap.sh` brings the `git` that clones the repo, and `curl`, `gnupg` and the rest are
+prerequisites `./dot install` installs for itself, in its own first phase, before it adds the apt
+sources that need them.
 
 That first phase is why `./dot packages` on its own expects an already-provisioned machine: it
 checks for what it needs and points at `./dot install` rather than installing it.
@@ -224,9 +233,9 @@ then run the same command again.
 
 runs three stages and stops at the first that fails: `bash -n` over every script, `shellcheck -x`,
 then the [bats](https://github.com/bats-core/bats-core) suite in `test/`. Neither shellcheck nor
-bats is needed to *use* these dotfiles — install them with `brew install shellcheck bats-core` or
-`apt-get install shellcheck bats`. A missing shellcheck is reported and skipped; a missing bats
-fails, because then nothing was tested.
+bats is needed to *use* these dotfiles — install them with `brew install shellcheck bats-core`,
+`apt-get install shellcheck bats` or `pacman -S shellcheck bats`. A missing shellcheck is reported
+and skipped; a missing bats fails, because then nothing was tested.
 
 The suite never touches your real home directory: `test/helper.bash` points `$HOME`,
 `$XDG_STATE_HOME` and `$TMPDIR` at a temp sandbox before anything is sourced, and stubs any command
@@ -243,8 +252,9 @@ The container runs the suite as an unprivileged user on purpose: several failure
 `lib/link.sh` are forced by making a directory unwritable, and root ignores that, so as root they
 would skip and the run would go green for the wrong reason.
 
-`.gitlab-ci.yml` runs the same `./dot test` on the same image and expects a runner with the docker
-executor.
+`.gitlab-ci.yml` runs the same `./dot test` on the same image, and once more on
+`archlinux:latest`; it expects a runner with the docker executor. Add
+`--build-arg IMAGE=archlinux:latest` to the build above to reproduce the Arch job.
 
 What the tests are for is less "does bash work" than pinning the decisions this repo documents but
 cannot otherwise enforce — the branch order in `_link_state`, that a dry run writes nothing at all,

@@ -24,6 +24,10 @@ alias wttr="curl http://wttr.in/Bruckmühl"
 # system update
 if [[ "$OSTYPE" == darwin* ]]; then
   alias upg="sudo softwareupdate -iaR --verbose"
+elif command -v pacman &>/dev/null; then
+  # Arch: upg -> interactive; upgy / upg --noconfirm -> non-interactive
+  upg() { sudo pacman -Syu "$@"; }
+  alias upgy="upg --noconfirm"
 else
   alias apt="sudo apt"
   # upg -> interactive; upgy / upg -y -> non-interactive

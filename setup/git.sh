@@ -33,19 +33,29 @@ setup_git() {
   # has installed it — pointing core.editor at a binary that is not there breaks
   # every `git commit`. Re-run this step once helix is in place and it switches
   # over.
+  #
+  # `helix` too: Arch installs it under that name, and the ~/.local/bin/hx link
+  # setup/packages-pacman.sh adds is not on this process's PATH when the run
+  # was started from a shell that predates it.
   local editor="vim"
-  has hx && editor="hx"
+  if has hx; then
+    editor="hx"
+  elif has helix; then
+    editor="helix"
+  fi
   try git config --global core.editor "$editor"
   try git config --global core.autocrlf "input"
   try git config --global push.default "simple"
   try git config --global push.followTags "true"
   try git config --global init.defaultBranch "main"
 
-  # credential storage differs per platform. libsecret is not an apt package, so
-  # Linux normally lands on the cache helper — see packages/apt.txt.
+  # credential storage differs per platform. Arch's git ships the libsecret
+  # helper in its exec-path (pacman.txt adds the library it links against);
+  # Ubuntu's does not, and it is not an apt package, so Ubuntu normally lands on
+  # the cache helper — see packages/apt.txt.
   if is_macos; then
     try git config --global credential.helper "osxkeychain"
-  elif has git-credential-libsecret; then
+  elif [ -x "$(git --exec-path)/git-credential-libsecret" ] || has git-credential-libsecret; then
     try git config --global credential.helper libsecret
   else
     try git config --global credential.helper "cache --timeout=3600"

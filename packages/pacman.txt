@@ -1,0 +1,101 @@
+# pacman package list for Arch and its derivatives (CachyOS, EndeavourOS, …) —
+# the counterpart to packages/apt.txt and the brew lines in packages/Brewfile.
+#
+# Same line format as apt.txt, and the same parser (_pkg_read_list in
+# setup/packages.sh):
+#
+#   name [@tag] [# comment]
+#
+#   @wsl      only under WSL
+#   @!wsl     only outside WSL
+#
+# Everything comes from the official repos (a derivative's own repos, like
+# CachyOS's, take part automatically), installed by setup/packages-pacman.sh in
+# one transaction. Only antidote (git clone) is installed separately there.
+#
+# Not listed on purpose:
+#
+#   wrk         AUR only. Nothing here uses the AUR — vanilla Arch ships no
+#               helper for it.
+#   antidote    AUR only, so cloned to ~/.antidote like on Ubuntu.
+#   rust/cargo  rustup comes from setup/toolchains.sh; a pacman rust would
+#               shadow its toolchains.
+#   yq          that name is the python jq wrapper here — see go-yq.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Core / shell
+# ─────────────────────────────────────────────────────────────────────────────
+zsh
+tmux
+coreutils
+findutils
+wget
+rsync
+tree
+procps-ng                   # provides `watch`
+git
+curl
+ca-certificates
+gnupg                       # gpg
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Editors
+# ─────────────────────────────────────────────────────────────────────────────
+vim
+helix                       # installs /usr/bin/helix; setup/packages-pacman.sh links ~/.local/bin/hx
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Python
+# ─────────────────────────────────────────────────────────────────────────────
+python                      # venv included
+python-pip
+ipython
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Dev tooling
+# ─────────────────────────────────────────────────────────────────────────────
+ctags                       # universal-ctags
+httpie
+nodejs
+npm                         # a package of its own here; Arch's nodejs does not bundle it
+bun                         # ships its own zsh completion
+pnpm
+github-cli                  # gh
+glab
+base-devel                  # cc as the linker cargo needs (rustup from setup/toolchains.sh)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Kubernetes / ops
+# ─────────────────────────────────────────────────────────────────────────────
+kubectl
+helm
+go-yq                       # mikefarah's Go yq as /usr/bin/yq; conflicts with `yq`
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Networking
+# ─────────────────────────────────────────────────────────────────────────────
+nmap
+mtr                         # ncurses only; the GTK front end is a separate package
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Clipboard
+#
+# For the pbcopy/pbpaste shims in home/.functions — see apt.txt.
+# ─────────────────────────────────────────────────────────────────────────────
+xclip             @!wsl
+wl-clipboard      @!wsl
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Fonts
+#
+# The Brewfile's font-hack-nerd-font. Not under WSL: the Windows terminal
+# renders, with Windows' fonts.
+# ─────────────────────────────────────────────────────────────────────────────
+ttf-hack-nerd     @!wsl
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Misc
+# ─────────────────────────────────────────────────────────────────────────────
+bat
+starship
+libsecret                   # git's credential helper links against it (setup/git.sh)

@@ -1,10 +1,11 @@
 # AGENTS.md
 
-Personal dotfiles for macOS and WSL2/Ubuntu. One entrypoint, `dot`, configs symlinked out of
-`home/` into `$HOME`. `./dot help` has the full usage; `README.md` is the user-facing guide.
+Personal dotfiles for macOS, WSL2/Ubuntu and Arch (CachyOS). One entrypoint, `dot`, configs
+symlinked out of `home/` into `$HOME`. `./dot help` has the full usage; `README.md` is the
+user-facing guide.
 
-More specific guidance lives next to the code: `setup/CLAUDE.md` (apt sources, toolchains) and
-`test/CLAUDE.md` (bats harness).
+More specific guidance lives next to the code: `setup/CLAUDE.md` (apt sources, pacman, toolchains)
+and `test/CLAUDE.md` (bats harness).
 
 ## Layout
 
@@ -12,11 +13,11 @@ More specific guidance lives next to the code: `setup/CLAUDE.md` (apt sources, t
 | --- | --- |
 | `dot` | The only entrypoint. Parses global flags, sources `lib/*.sh`, then the needed `setup/*.sh`, and calls its function. |
 | `bootstrap.sh` | Runs on a bare machine via `curl … \| bash`: installs `git`, clones the repo, stops. |
-| `lib/os.sh` | Platform detection and predicates (`is_macos`, `is_linux`, `is_wsl`, `is_ubuntu`, `has`, `current_user`, …). Honors `$DOTFILES_OS`. |
+| `lib/os.sh` | Platform detection and predicates (`is_macos`, `is_linux`, `is_wsl`, `is_ubuntu`, `is_arch`, `has`, `current_user`, …). Honors `$DOTFILES_OS`; the os-release predicates honor `$OS_RELEASE_FILE` (tests). |
 | `lib/log.sh` | All output, `run`/`try`/`ok_run` for mutating commands, `confirm`/`ask` for prompts, the warning/error counters. |
 | `lib/link.sh` | The symlink engine and the read-only manifest queries `link_stale` and `link_orphans`. |
 | `setup/*.sh` | One file per step, one public function each (`setup_git`, `setup_locale`, …). |
-| `packages/` | `Brewfile` (macOS) and `apt.txt` (Linux). |
+| `packages/` | `Brewfile` (macOS), `apt.txt` (Ubuntu) and `pacman.txt` (Arch). |
 | `home/` | Mirrors `$HOME` 1:1. |
 | `test/` | bats suite behind `./dot test`, plus `ci-deps.sh` and the `Dockerfile` shared with `.gitlab-ci.yml`. |
 
@@ -95,7 +96,10 @@ This step installs what `packages` needs: the Xcode CLI tools and Homebrew on ma
 
 - **macOS**: `packages/Brewfile` (`brew`, `cask`, `mas`). bun comes from the `oven-sh/bun` tap,
   whose formula ships the zsh completion. pnpm comes from homebrew-core.
-- **Linux**: `setup/packages-linux.sh` adds all third-party apt sources, then installs all of
+- **Linux** is dispatched by distribution family in `setup/packages.sh` and `setup/prereqs.sh`:
+  `is_arch` (`arch` in os-release's `ID` or `ID_LIKE`) goes to pacman, everything else to apt.
+  `setup/packages.sh` also holds the `_pkg_*` helpers both Linux steps share.
+- **Ubuntu**: `setup/packages-apt.sh` adds all third-party apt sources, then installs all of
   `packages/apt.txt` with **one** `apt-get install`. Only what apt cannot carry comes after:
   - helix before Ubuntu 26.04 (classic snap)
   - antidote (clone to `~/.antidote`)
@@ -103,19 +107,27 @@ This step installs what `packages` needs: the Xcode CLI tools and Homebrew on ma
   - `~/.bun/_bun`, the zsh completion that the bun deb lacks
 
   The sources and their guards and failure policy are documented in `setup/CLAUDE.md`.
-- **`packages/apt.txt`** is the only place Linux package names live.
+- **Arch**: `setup/packages-pacman.sh` installs all of `packages/pacman.txt` in **one** pacman
+  transaction from the official repos (a derivative's own, like CachyOS's, included). No AUR, no
+  third-party sources. After it only antidote (clone) and the `~/.local/bin/hx` link, because
+  Arch installs helix as `helix`.
+- **`packages/apt.txt`** and **`packages/pacman.txt`** are the only places Linux package names
+  live.
   - Line format: `name [@tag] [# comment]`. Tags are `@wsl`, `@!wsl` and `@ubuntu`; e.g. `xclip`
     and `wl-clipboard` are `@!wsl`.
   - An unknown tag warns and drops the line rather than guessing.
-  - `_apt_read_list` fills the global `$APT_PACKAGES` instead of echoing. Inside `$(…)`, a `warn`
-    would land in the package list and its counter increment would die with the subshell.
-- **Toolchains**: `setup/toolchains.sh` installs rustup from upstream on both platforms. The
+  - `_pkg_read_list <list>` fills the global `$PKG_LIST` instead of echoing. Inside `$(…)`, a
+    `warn` would land in the package list and its counter increment would die with the subshell.
+  - `_pkg_install <cmd…>` installs the list in one call and falls back to one call per package,
+    because apt and pacman both abort the whole transaction over one unknown name.
+- **Toolchains**: `setup/toolchains.sh` installs rustup from upstream on every platform. The
   installer itself adds `. "$HOME/.cargo/env"` to `~/.zshenv`, `~/.profile` and `~/.bashrc`.
   - The repo therefore carries **no** `home/.zshenv`: installers edit that file, and those edits
     must stay local.
   - It installs only. rustup updates itself.
-  - Never add `cargo` or `rustc` to `apt.txt` or the Brewfile; they would shadow rustup's.
-    `build-essential` is in `apt.txt` for rustup.
+  - Never add `cargo`, `rustc` or `rust` to `apt.txt`, `pacman.txt` or the Brewfile; they would
+    shadow rustup's. `build-essential` (`apt.txt`) and `base-devel` (`pacman.txt`) are there for
+    rustup.
 - **Global bins**: neither `~/.bun/bin` nor pnpm's global bin is on PATH, and nothing is installed
   globally with either. Never run `pnpm setup`, which writes into the linked `~/.zshrc`.
 
@@ -133,7 +145,7 @@ This step installs what `packages` needs: the Xcode CLI tools and Homebrew on ma
   - Never print `ok` for something that may not have happened.
   - A step with many small mutations snapshots `$LOG_WARNINGS` and prints its closing `ok` only if
     the count is unchanged (see `setup/git.sh`). A step with distinguishable failures keeps a
-    `failed` counter (see `setup/packages-linux.sh`).
+    `failed` counter (see `setup/packages-apt.sh`).
   - Commands that aggregate steps collect statuses in a local `rc` (`setup_git || rc=1`) and
     `return "$rc"`. A bare sequence returns only its last status, and
     `if is_macos; …; fi` returns 0 on Linux.
@@ -163,7 +175,7 @@ This step installs what `packages` needs: the Xcode CLI tools and Homebrew on ma
     a fresh machine must not exit 1 because the git identity is unset. Re-derive whether asking
     was possible (`$interactive` in `setup/git.sh`), warn either way, and `return 1` only in the
     interactive case. `doctor` keeps the gap visible.
-- Use `has`, `is_macos`/`is_linux`/`is_wsl`/`is_ubuntu` and `current_user` instead of ad-hoc
+- Use `has`, `is_macos`/`is_linux`/`is_wsl`/`is_ubuntu`/`is_arch` and `current_user` instead of ad-hoc
   `command -v`, `uname`, `/proc/version` or `/etc/os-release` checks, or `$USER`. `$USER` is unset
   under `su`, `sudo -i`, cron and containers.
 - Argument parsing uses `case`. Every command rejects options it does not understand.
@@ -216,14 +228,20 @@ shell start.
 
 `./dot test` runs `bash -n`, then `shellcheck -x`, then bats over `test/*.bats`, and stops at the
 first failing stage. Single file: `bats test/link.bats`. CI-shaped run:
-`docker build -f test/Dockerfile -t dot-test . && docker run --rm dot-test`.
+`docker build -f test/Dockerfile -t dot-test . && docker run --rm dot-test`, with
+`--build-arg IMAGE=archlinux:latest` for the Arch job.
 
 The suite pins the rules that nothing else enforces. **This list is authoritative**:
 
 - `_link_state` branch order (`self` between `-L` and `-e`)
 - a dry run writes nothing at all, in `sync`, `install`, `update`, `link_unlink`, and toolchains
 - `run`'s argument re-quoting under `--dry-run`
-- `_apt_read_list` fills a global rather than echoing
+- `_pkg_read_list` fills a global rather than echoing; `_pkg_install` loses only the names that
+  fail on their own, and fails when none got through
+- Arch and its derivatives install with pacman, everything else with apt; `is_arch` goes by
+  `ID`/`ID_LIKE`, not by a match anywhere in os-release
+- on Arch, a failed system upgrade installs nothing
+- `_pkg_alias_bin` never links over a real file
 - the manifest carries forward a link that could not be removed, in `link_tree` and `link_unlink`
 - the stdout/stderr split of the report and the prompts
 - `~/.local/bin/dot` never enters the manifest
@@ -251,7 +269,7 @@ The functions in `home/.functions` (`svenv`, `scpp`, `tunnel`, `pwgen`, `server`
 
 | Task | Steps |
 | --- | --- |
-| Add a package | `packages/Brewfile` or `packages/apt.txt` (tag Linux-subset lines) → `./dot packages`. New apt source: add an `_apt_repo_*` in `setup/packages-linux.sh` first. |
+| Add a package | `packages/Brewfile`, `packages/apt.txt` and `packages/pacman.txt` (tag Linux-subset lines) → `./dot packages`. New apt source: add an `_apt_repo_*` in `setup/packages-apt.sh` first. |
 | Add an alias / zsh plugin | `home/.aliases` / `home/.zsh_plugins.txt` → `exec zsh` |
 | Add a config file | place it under `home/` at its `$HOME` path → `./dot sync` |
 | Change a macOS setting | `setup/macos-defaults.sh` → `./dot configure macos` |
@@ -262,13 +280,24 @@ The functions in `home/.functions` (`svenv`, `scpp`, `tunnel`, `pwgen`, `server`
 ## Platform gotchas
 
 - **`bat`**: WakeMeOps provides it under its real name. Only when that repo is unreachable does
-  the distro package win, with the binary `batcat`. For that case `setup/packages-linux.sh` keeps
-  the `~/.local/bin/bat` symlink as a fallback.
+  the distro package win, with the binary `batcat`. For that case `setup/packages-apt.sh` keeps
+  the `~/.local/bin/bat` symlink as a fallback (`_pkg_alias_bin`).
+- **`hx` on Arch**: the `helix` package installs `/usr/bin/helix` only. `setup/packages-pacman.sh`
+  links `~/.local/bin/hx`; `setup/git.sh` falls back to `helix` for `core.editor` when that link is
+  not on the running process's PATH yet.
 - **`yq`**: WakeMeOps is unpinned at priority 500. The distro's unrelated python `yq` 3.x loses
-  only on version, so `doctor` checks which `yq` actually landed.
+  only on version, so `doctor` checks which `yq` actually landed. On Arch `yq` *is* the python
+  wrapper and mikefarah's is `go-yq`; the two conflict.
+- **Arch**: `./dot packages` runs `pacman -Syu` as a step of its own, then installs with
+  `pacman -S --needed`. Arch does not support partial upgrades, so it upgrades the whole system,
+  like `brew upgrade` on macOS, and installs nothing when the upgrade fails. `prereqs` and
+  `bootstrap.sh` install with `-S --needed` and upgrade nothing. `wrk` is AUR-only and
+  not installed. CachyOS defaults to fish; `./dot configure shell` switches the login shell to zsh,
+  and `./dot sync` backs up the `~/.zshrc` that `cachyos-zsh-config` put there.
 - **SSH**: `home/.ssh/config` uses `IgnoreUnknown UseKeychain` so the macOS-only option does not
   break Linux OpenSSH.
-- **Git credentials**: keychain on macOS; libsecret or a 1 h cache on Linux.
+- **Git credentials**: keychain on macOS; libsecret or a 1 h cache on Linux. Arch's git ships the
+  libsecret helper (in `git --exec-path`), Ubuntu's does not, so Ubuntu lands on the cache.
 - **WSL**:
   - `winopen` (`home/.local/bin`) opens files and URLs in Windows. It is `$BROWSER`, and the `open`
     shim deliberately overrides xdg-utils' `/usr/bin/open`.

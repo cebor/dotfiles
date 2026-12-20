@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
 # System prerequisites — what has to be in place before `packages` can run:
-#   macOS -> Xcode Command Line Tools + Homebrew
-#   Linux -> the apt packages the third-party sources in packages-linux.sh need
+#   macOS  -> Xcode Command Line Tools + Homebrew
+#   Ubuntu -> the apt packages the third-party sources in packages-apt.sh need
+#   Arch   -> git and curl, by pacman (no third-party sources there)
 #
 # Deliberately no apt sources here: this step installs the tools the source step
 # needs (curl, gnupg, add-apt-repository), the source step uses them. A repo
@@ -19,8 +20,10 @@ setup_prereqs() {
 
   if is_macos; then
     _prereqs_macos
+  elif is_linux && is_arch; then
+    _prereqs_pacman
   elif is_linux; then
-    _prereqs_linux
+    _prereqs_apt
   else
     warn "unknown platform — skipping prerequisites"
   fi
@@ -92,14 +95,14 @@ _prereqs_macos() {
   return 0
 }
 
-# The apt sources in setup/packages-linux.sh need curl, gpg and add-apt-repository
+# The apt sources in setup/packages-apt.sh need curl, gpg and add-apt-repository
 # before any third-party repo exists, so these cannot come out of the apt.txt
-# batch that runs after them. git is here for a different reason: packages-linux.sh
+# batch that runs after them. git is here for a different reason: packages-apt.sh
 # clones antidote with it, and that must not depend on the apt.txt batch having
 # gone through either. They are all listed in apt.txt too: installing them twice
 # costs nothing, and that list stays the full picture of what a machine gets. The
 # batch then upgrades git to the PPA version.
-_prereqs_linux() {
+_prereqs_apt() {
   local prereqs="git curl ca-certificates gnupg software-properties-common"
 
   info "apt prerequisites"
@@ -112,10 +115,35 @@ _prereqs_linux() {
   fi
 
   # curl is what separates a degraded run from no run at all: every apt source
-  # and every upstream installer downloads with it. packages-linux.sh checks the
+  # and every upstream installer downloads with it. packages-apt.sh checks the
   # same thing again, because it can be reached without ever coming through here.
   if ! has curl && [ -z "$DRY_RUN" ]; then
     err "curl is missing — dot packages cannot add the apt sources"
+    return 1
+  fi
+  return 0
+}
+
+# Arch needs no third-party sources, so this is only what the steps after
+# `packages` download with — curl for rustup and vim-plug, git for the antidote
+# clone — for a run in which the pacman.txt batch did not go through.
+#
+# -S without -y: against the databases of the last upgrade that is no partial
+# upgrade, and the one system upgrade of a run is setup/packages-pacman.sh's,
+# not a second one here. Databases too stale for the mirrors fail the download.
+_prereqs_pacman() {
+  local prereqs="git curl ca-certificates"
+
+  info "pacman prerequisites"
+  # shellcheck disable=SC2086 # deliberate word splitting: one arg per package
+  if run sudo pacman -S --needed --noconfirm $prereqs; then
+    ok_run "pacman prerequisites installed" "would install the pacman prerequisites ($prereqs)"
+  else
+    warn "could not install the prerequisites ($prereqs) — on stale databases run sudo pacman -Syu first"
+  fi
+
+  if ! has curl && [ -z "$DRY_RUN" ]; then
+    err "curl is missing — the upstream installers in dot packages and dot configure cannot run"
     return 1
   fi
   return 0

@@ -2,8 +2,8 @@
 
 # Generate the locale home/.exports asks for. Linux only.
 #
-# macOS ships every locale precompiled; glibc does not. A fresh Ubuntu — and
-# every WSL image — carries only C, C.UTF-8 and POSIX, so the LANG in
+# macOS ships every locale precompiled; glibc does not. A fresh Ubuntu or Arch —
+# and every WSL image — carries only C, C.UTF-8 and POSIX, so the LANG in
 # home/.exports names a locale that does not exist. setlocale() then falls back
 # to C, which is how you get `perl: warning: Setting locale failed` on every apt
 # run that touches a Perl maintainer script, and, quietly, no UTF-8 ctype:
@@ -73,7 +73,7 @@ setup_locale() {
       ok "would generate $lang once it is there"
       return 0
     fi
-    err "no $gen / locale-gen — install the locales package (it is in packages/apt.txt)"
+    err "no $gen / locale-gen — install the locales package (apt.txt; glibc ships both on Arch)"
     return 1
   fi
 
@@ -135,6 +135,12 @@ setup_locale() {
   # another package, to regenerate one. Given an argument it skips that purge
   # entirely (`if [ -z "$1" ] && [ "$KEEP" -eq 0 ]` in the script) and compiles just
   # this one.
+  #
+  # That is Debian's locale-gen. Arch's ignores its arguments and always
+  # rebuilds the archive from locale.gen — which is also what every glibc upgrade
+  # there runs, so nothing outside locale.gen survives on Arch anyway, and the
+  # line enabled above is what makes $lang part of the rebuild. The check after
+  # it holds for both.
   info "Generating $lang..."
   if ! run sudo locale-gen "$lang"; then
     err "locale-gen failed — $lang is still unavailable"

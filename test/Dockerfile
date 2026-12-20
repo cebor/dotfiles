@@ -2,8 +2,11 @@
 #
 #   docker build -f test/Dockerfile -t dot-test .
 #   docker run --rm dot-test
+#
+# The Arch job: add --build-arg IMAGE=archlinux:latest to the build.
 
-FROM ubuntu:26.04
+ARG IMAGE=ubuntu:26.04
+FROM ${IMAGE}
 
 # shellcheck writes the offending source line back out, and this repo's comments
 # are full of em-dashes. In the images' default C locale that is a hard error

@@ -60,7 +60,8 @@ Usage: dot <command> [options]
 Commands:
   install            Full setup: prereqs → sync → packages → configure
   sync               Symlink home/ into $HOME (dotfiles and configs only)
-  packages           Install packages: Brewfile on macOS, apt sources + apt.txt on Linux
+  packages           Install packages: Brewfile on macOS, apt sources + apt.txt on
+                     Ubuntu, pacman.txt on Arch
   configure [step]   Apply configuration; step = locale | git | shell | vim | macos
   update             Fast-forward the repo to its upstream, then sync
   doctor             Health check: links, tools, shell, locale, git identity
@@ -156,8 +157,8 @@ cmd_packages() {
   source "$DOTFILES_ROOT/setup/packages.sh"
   setup_packages || rc=1
   # toolchains here rather than inside setup_packages: rustup needs neither brew
-  # nor apt (whose macOS branch returns early without brew), and on Linux this
-  # keeps it behind the apt batch that brings cc (build-essential)
+  # nor apt/pacman (whose macOS branch returns early without brew), and on Linux
+  # this keeps it behind the batch that brings cc (build-essential, base-devel)
   # shellcheck source=setup/toolchains.sh
   source "$DOTFILES_ROOT/setup/toolchains.sh"
   setup_toolchains || rc=1
@@ -335,7 +336,7 @@ cmd_test() {
   # not an error when absent: shellcheck is not a prerequisite for using these
   # dotfiles, only for developing them. CI installs it, so the gate still exists.
   if ! has shellcheck; then
-    skip "shellcheck not installed — brew install shellcheck / apt-get install shellcheck"
+    skip "shellcheck not installed — brew/apt-get/pacman install shellcheck"
   # -P: the `# shellcheck source=lib/…` directives are repo-relative, and `dot`
   # is on $PATH, so the cwd can be anywhere
   elif shellcheck -x -P "$DOTFILES_ROOT" "${scripts[@]}"; then
@@ -347,7 +348,7 @@ cmd_test() {
 
   section "Tests"
   if ! has bats; then
-    err "bats not installed — brew install bats-core / apt-get install bats"
+    err "bats not installed — brew install bats-core / apt-get install bats / pacman -S bats"
     return 1
   fi
   # $HOME and $XDG_STATE_HOME are redirected per test by test/helper.bash, so
@@ -372,7 +373,7 @@ cmd_doctor() {
   is_macos && brew_shellenv
 
   section "Platform"
-  info "os:    $OS$(is_wsl && printf ' (WSL)')"
+  info "os:    $OS$(is_linux && is_arch && printf ' (Arch)')$(is_wsl && printf ' (WSL)')"
   # the passwd entry, not $SHELL — the latter keeps the old value until re-login
   local login_shell
   login_shell="$(login_shell_path)"
@@ -424,7 +425,8 @@ cmd_doctor() {
 
   section "Tools"
   # a spot check of the things other parts of this repo assume exist, not a
-  # mirror of Brewfile/apt.txt — `./dot packages` is the authority on those
+  # mirror of Brewfile/apt.txt/pacman.txt — `./dot packages` is the authority
+  # on those
   local tool missing="" tools_ok=1
   for tool in zsh git vim tmux curl starship node kubectl helm yq bat hx cargo pnpm bun; do
     has "$tool" || missing="$missing $tool"
@@ -447,9 +449,15 @@ cmd_doctor() {
   # `yq` is the one name where the WakeMeOps repo competes with a distro package
   # that carries a different tool: the distro's `yq` is a python wrapper around
   # jq. Nothing pins the two apart — apt just prefers the higher version — so
-  # check which one actually landed rather than assume.
+  # check which one actually landed rather than assume. Arch has the same
+  # wrapper under that name and mikefarah's as go-yq; the two conflict, so a
+  # python yq installed earlier keeps go-yq out.
   if is_linux && has yq && ! yq --version 2>/dev/null | grep -qE 'mikefarah|version v?4'; then
-    warn "yq is not mikefarah's v4 — the distro's python yq shadowed it, check the WakeMeOps repo"
+    if is_arch; then
+      warn "yq is not mikefarah's v4 — replace the python yq: sudo pacman -S go-yq"
+    else
+      warn "yq is not mikefarah's v4 — the distro's python yq shadowed it, check the WakeMeOps repo"
+    fi
     issues=1
   fi
 

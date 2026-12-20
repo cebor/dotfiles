@@ -171,6 +171,7 @@ teardown() { teardown_sandbox; }
   # `run`, which only echoes. Anything that reaches these is a bug.
   stub_bin sudo 99
   stub_bin apt-get 99
+  stub_bin pacman 99
   stub_bin brew 99
   # present so the prerequisite checks pass; `has` never executes them
   stub_bin gpg 99
@@ -181,21 +182,27 @@ teardown() { teardown_sandbox; }
   state_before="$(snapshot_fs "$XDG_STATE_HOME")"
   tmp_before="$(snapshot_fs "$TMPDIR")"
 
-  run "$DOT" install -n -y --linux
+  # both Linux paths, whatever distribution runs the suite
+  local distro
+  for distro in "ubuntu debian" "cachyos arch"; do
+    # shellcheck disable=SC2086 # two arguments, deliberately split
+    os_release_fixture $distro
+    run "$DOT" install -n -y --linux
 
-  # The exit code is deliberately not asserted: on a bare machine a missing
-  # prerequisite is a real error, and that is the correct report. What must hold
-  # everywhere is that nothing was written and nothing was run.
-  [ "$home_before" = "$(snapshot_fs "$HOME")" ]
-  [ "$state_before" = "$(snapshot_fs "$XDG_STATE_HOME")" ]
-  [ "$tmp_before" = "$(snapshot_fs "$TMPDIR")" ]
+    # The exit code is deliberately not asserted: on a bare machine a missing
+    # prerequisite is a real error, and that is the correct report. What must
+    # hold everywhere is that nothing was written and nothing was run.
+    [ "$home_before" = "$(snapshot_fs "$HOME")" ]
+    [ "$state_before" = "$(snapshot_fs "$XDG_STATE_HOME")" ]
+    [ "$tmp_before" = "$(snapshot_fs "$TMPDIR")" ]
 
-  local cmd
-  for cmd in sudo apt-get brew; do
-    if stub_called "$cmd"; then
-      cat "$SANDBOX/calls"
-      return 1
-    fi
+    local cmd
+    for cmd in sudo apt-get pacman brew; do
+      if stub_called "$cmd"; then
+        cat "$SANDBOX/calls"
+        return 1
+      fi
+    done
   done
 }
 

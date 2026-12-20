@@ -3,16 +3,39 @@
 Guidance for the phase scripts. See the root `AGENTS.md` for the architecture and the shell-script
 conventions that apply everywhere.
 
-## Third-party apt sources (`packages-linux.sh`)
+## Linux dispatch (`packages.sh`, `prereqs.sh`)
 
-`setup/packages-linux.sh` adds every third-party apt source up front, then **one** `apt-get install`
+Both pick the package manager by `is_arch`: pacman on Arch and its derivatives, apt everywhere
+else. `setup/packages.sh` holds the private helpers both Linux steps share and is the only file
+that sources them: `_pkg_read_list` (the list parser), `_pkg_install` (batch, then one call per
+package), `_pkg_antidote` and `_pkg_alias_bin` (a distro-renamed binary under its upstream name in
+`~/.local/bin`).
+
+## pacman (`packages-pacman.sh`)
+
+- Official repos only. No AUR: vanilla Arch ships no helper, and nothing listed needs one.
+- `pacman -Syu --noconfirm` once, as a step of its own, then every install is
+  `pacman -S --needed --noconfirm …`. Installing against synced databases without upgrading is a
+  partial upgrade, which Arch does not support, so a failed upgrade installs nothing. Kept apart
+  so the per-package fallback neither repeats the upgrade once per name nor reports a failed
+  upgrade as every package unavailable.
+- `setup/prereqs.sh` and `bootstrap.sh` use `-S --needed` without `-y`: against the databases of
+  the last upgrade that is no partial upgrade, and the one system upgrade of a run belongs to
+  `packages`. Databases too stale for the mirrors fail the download; both then point at
+  `pacman -Syu`.
+- `--noconfirm` answers a conflict prompt with its default, no; the package then shows up as
+  unavailable rather than hanging the run.
+
+## Third-party apt sources (`packages-apt.sh`)
+
+`setup/packages-apt.sh` adds every third-party apt source up front, then **one** `apt-get install`
 pulls the whole of `packages/apt.txt` — helix included, as `hx`, from Ubuntu 26.04 on. Only what
 apt cannot carry at all comes after: helix on older releases (classic snap), antidote (git clone
 `~/.antidote`) and starship (upstream installer), plus `~/.bun/_bun`, the zsh completion the bun
 deb does not ship (`_apt_bun_completions`).
 
 - Sources: **WakeMeOps** (`deb.wakemeops.com`, components `dev devops terminal`) for `kubectl`,
-  `helm`, `yq`, `bat`, `bun` and `pnpm`; the **git PPA** (`ppa:git-core/ppa` — upstream's own stable build);
+  `helm`, `yq`, `bat`, `bun`, `pnpm`, `github-cli` (`gh`) and `glab`; the **git PPA** (`ppa:git-core/ppa` — upstream's own stable build);
   **NodeSource** for `nodejs`, pinned to an explicit major (`local major` in `_apt_repo_node`) —
   `setup_current.x` would write whichever major is current that day, and the guard would keep
   every machine on it forever.
@@ -51,6 +74,6 @@ deb does not ship (`_apt_bun_completions`).
 
 ## Toolchains (`toolchains.sh`)
 
-rustup, on both platforms, from its upstream installer, which adds `. "$HOME/.cargo/env"` to the
+rustup, on every platform, from its upstream installer, which adds `. "$HOME/.cargo/env"` to the
 local `~/.zshenv`, `~/.profile` and `~/.bashrc` itself. `cmd_packages` calls it after
-`setup_packages`, so on Linux it runs behind the apt batch that brings `cc`.
+`setup_packages`, so on Linux it runs behind the apt or pacman batch that brings `cc`.

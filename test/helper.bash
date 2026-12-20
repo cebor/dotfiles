@@ -95,6 +95,15 @@ stub_script() {
   chmod +x "$SANDBOX/bin/$name"
 }
 
+# Point the os-release predicates (is_arch, is_ubuntu, os_codename) at a fixture
+# with the given ID and ID_LIKE, and export it, so a `./dot` subprocess sees it
+# too. Anything after them is appended as extra lines.
+os_release_fixture() {
+  export OS_RELEASE_FILE="$SANDBOX/os-release"
+  { printf 'ID=%s\n' "$1"; printf 'ID_LIKE="%s"\n' "$2"; shift 2
+    if [ $# -gt 0 ]; then printf '%s\n' "$@"; fi; } > "$OS_RELEASE_FILE"
+}
+
 # Was a stub invoked? $1 is the command name.
 stub_called() {
   [ -f "$SANDBOX/calls" ] && grep -q "^$1 " "$SANDBOX/calls"

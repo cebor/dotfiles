@@ -65,7 +65,9 @@ install_git() {
         skip "git already installed"
         return 0
       fi
-      has apt-get || die "no apt-get — this bootstrap only covers Ubuntu (incl. WSL2)"
+      if ! has apt-get && ! has pacman; then
+        die "neither apt-get nor pacman — this bootstrap covers Ubuntu (incl. WSL2) and Arch"
+      fi
       # empty on root, where sudo need not even exist — the expansion below is
       # unquoted for exactly that: it has to disappear, not become an empty arg
       local as_root=""
@@ -74,15 +76,25 @@ install_git() {
         as_root="sudo"
       fi
       info "Installing git..."
-      $as_root apt-get update || die "apt-get update failed"
       # ca-certificates for the HTTPS clone below: curl got this script with the
       # system's own certs, but a minimal image can still be missing the bundle
       # git validates against
-      $as_root apt-get install -y git ca-certificates || die "could not install git"
+      if has apt-get; then
+        $as_root apt-get update || die "apt-get update failed"
+        $as_root apt-get install -y git ca-certificates || die "could not install git"
+      else
+        # -S without -y: against the databases of the last upgrade that is no
+        # partial upgrade (which Arch does not support), and this script touches
+        # nothing but git — the system upgrade is `dot packages`'. --noconfirm
+        # because stdin is this script — a prompt would read the rest of it as
+        # answers.
+        $as_root pacman -S --needed --noconfirm git ca-certificates ||
+          die "could not install git — on stale package databases run sudo pacman -Syu first"
+      fi
       ok "git installed"
       ;;
     *)
-      die "unsupported platform: $(uname -s) — macOS and Ubuntu only"
+      die "unsupported platform: $(uname -s) — macOS, Ubuntu and Arch only"
       ;;
   esac
 }

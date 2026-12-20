@@ -1,6 +1,6 @@
 # Runs `./dot test` — syntax check, shellcheck, then the bats suite under test/ —
-# on the distribution these dotfiles target. Needs a runner with the docker
-# executor.
+# on each Linux distribution these dotfiles target. Needs a runner with the
+# docker executor.
 #
 # There is no separate lint stage: cmd_test already runs bash -n and shellcheck
 # before the tests and stops at the first stage that fails, so a lint job would
@@ -9,9 +9,8 @@
 stages:
   - test
 
-test:
+.test:
   stage: test
-  image: ubuntu:26.04
   variables:
     # shellcheck echoes the offending source line back, and the comments in this
     # repo are full of em-dashes. In the images' default C locale that is a hard
@@ -26,3 +25,11 @@ test:
     - chown -R runner:runner "$CI_PROJECT_DIR"
   script:
     - su runner -c './dot test'
+
+test:ubuntu:
+  extends: .test
+  image: ubuntu:26.04
+
+test:arch:
+  extends: .test
+  image: archlinux:latest

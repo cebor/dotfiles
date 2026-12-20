@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 
-# Linux package installation (Ubuntu) — the counterpart to `brew bundle`.
+# Linux package installation for Ubuntu and anything else apt-based — the
+# counterpart to `brew bundle`. Arch and its derivatives go through
+# setup/packages-pacman.sh instead; setup/packages.sh picks one and holds the
+# helpers (_pkg_*) both share.
 #
 # Sources first, packages second: every third-party apt source is added up front
 # (WakeMeOps, the git PPA, NodeSource), then a single apt-get install pulls the
@@ -14,36 +17,6 @@
 # they are there.
 #
 # Every step is guarded, so re-running is cheap.
-
-# Read packages/apt.txt into the global $APT_PACKAGES — the apt names that apply
-# to this machine — dropping the lines whose tag does not match it. Line format:
-# `name [@tag] [# comment]`. The array is declared inside the function, not at
-# file scope: like every setup/*.sh this one must do nothing at source time.
-#
-# Fills a global instead of echoing its result, on purpose: with
-# `pkgs="$(_apt_read_list)"` the warn below would land in $pkgs as if it were a
-# package name, and its $LOG_WARNINGS increment would die with the subshell.
-# `while … done < file` runs in the current shell, so array and counter both live.
-_apt_read_list() {
-  local line name tag
-  APT_PACKAGES=()
-  while IFS= read -r line; do
-    line="${line%%#*}"            # drop the comment, if any
-    # unquoted read: collapses the padding, and leaves $name empty on a blank line
-    read -r name tag _ <<<"$line"
-    [ -n "$name" ] || continue
-    case "$tag" in
-      "")      ;;
-      @wsl)    is_wsl    || continue ;;
-      '@!wsl') is_wsl    && continue ;;
-      @ubuntu) is_ubuntu || continue ;;
-      # not a silent skip: a typo'd tag is indistinguishable from a real one, and
-      # installing the package everywhere would be the wrong guess as often as not
-      *) warn "apt.txt: unknown tag $tag on $name — skipped"; continue ;;
-    esac
-    APT_PACKAGES+=("$name")
-  done < "$DOTFILES_ROOT/packages/apt.txt"
-}
 
 # Is there an *enabled* apt source matching the ERE $1? A file counts when an
 # uncommented line matches and deb822 `Enabled: no` does not switch it off —
@@ -67,7 +40,7 @@ _apt_source_enabled() {
 }
 
 # WakeMeOps — a signed apt repo (https://docs.wakemeops.com) carrying kubectl,
-# helm, yq, bat, bun and pnpm, which apt would otherwise not provide in a usable
+# helm, yq, bat, bun, pnpm, gh and glab, which apt would otherwise not provide in a usable
 # version. Only the three components we want; the installer's default is all five
 # (dev devops secops terminal desktop).
 #
@@ -96,7 +69,7 @@ _apt_repo_wakemeops() {
          | sudo bash -s '$components'"; then
     return 0
   fi
-  err "could not add the WakeMeOps repo — kubectl, helm, yq, bat, bun and pnpm will be missing"
+  err "could not add the WakeMeOps repo — kubectl, helm, yq, bat, bun, pnpm, gh and glab will be missing"
   return 1
 }
 
@@ -172,12 +145,8 @@ _apt_bun_completions() {
   fi
 }
 
-setup_packages_linux() {
+setup_packages_apt() {
   local failed=0
-  # apt names that this machine does not carry. Counted separately from $failed:
-  # not a failure (apt.txt lists names that do not exist everywhere on purpose),
-  # but the closing ok must not claim everything is installed either.
-  local unavailable=0
 
   # --- 1. prerequisites -------------------------------------------------------
   # setup/prereqs.sh installs these; `./dot packages` on its own never ran it, so
@@ -215,33 +184,8 @@ setup_packages_linux() {
 
   # --- 3. the packages --------------------------------------------------------
   info "apt packages from packages/apt.txt"
-  _apt_read_list
-  # apt is all-or-nothing: one name it cannot resolve aborts the whole batch and
-  # installs nothing. So fall back to one call per package, which costs a few
-  # seconds but only loses the packages that really are unavailable.
-  if [ "${#APT_PACKAGES[@]}" -eq 0 ]; then
-    warn "packages/apt.txt lists nothing for this machine"
-  elif ! run sudo apt-get install -y "${APT_PACKAGES[@]}"; then
-    warn "apt-get install failed for the batch — retrying package by package"
-    local pkg total=0
-    for pkg in "${APT_PACKAGES[@]}"; do
-      total=$((total + 1))
-      # a warning, not an error: apt.txt deliberately lists names that do not
-      # exist everywhere, so an error here would make every single run on such a
-      # machine exit non-zero for a situation the list itself expects.
-      run sudo apt-get install -y "$pkg" ||
-        { warn "apt: $pkg unavailable"; unavailable=$((unavailable + 1)); }
-    done
-    # A name this machine does not carry is expected; *none* of them getting
-    # through is not — that is apt or sudo being unreachable, and
-    # the closing ok would otherwise put a ✓ on a run that installed nothing.
-    # Guarded on > 0 so an empty apt.txt cannot trigger it, and `run` returns 0
-    # under --dry-run, so a forecast never lands here either.
-    if [ "$unavailable" -gt 0 ] && [ "$unavailable" -eq "$total" ]; then
-      err "apt installed nothing — apt or sudo is unreachable, not a packaging gap"
-      failed=$((failed + 1))
-    fi
-  fi
+  _pkg_read_list apt.txt
+  _pkg_install sudo apt-get install -y || failed=$((failed + 1))
 
   # --- 4. what apt cannot provide ---------------------------------------------
 
@@ -276,16 +220,7 @@ setup_packages_linux() {
     failed=$((failed + 1))
   fi
 
-  # antidote — zsh plugin manager, not in apt
-  if [ -d "$HOME/.antidote" ]; then
-    skip "antidote"
-  else
-    info "Installing antidote..."
-    if ! run git clone --depth=1 https://github.com/mattmc3/antidote.git "$HOME/.antidote"; then
-      err "antidote clone failed — zsh plugins will not load"
-      failed=$((failed + 1))
-    fi
-  fi
+  _pkg_antidote || failed=$((failed + 1))
 
   # starship prompt (official installer, writes to /usr/local/bin)
   if has starship; then
@@ -302,15 +237,8 @@ setup_packages_linux() {
 
   # `bat` normally comes from WakeMeOps and is called `bat`. When that repo is not
   # available the name resolves to the distro's own package instead, whose binary
-  # is `batcat` (a name clash with bacula's `bat`) — expose it under its real name
-  # via ~/.local/bin, which is already on PATH.
-  if has batcat && ! has bat; then
-    if run mkdir -p "$HOME/.local/bin" && run ln -sf "$(command -v batcat)" "$HOME/.local/bin/bat"; then
-      ok_run "linked batcat -> ~/.local/bin/bat" "would link batcat -> ~/.local/bin/bat"
-    else
-      warn "could not link batcat to ~/.local/bin/bat"
-    fi
-  fi
+  # is `batcat` (a name clash with bacula's `bat`).
+  _pkg_alias_bin batcat bat
 
   if [ "$failed" -gt 0 ]; then
     warn "$failed package step(s) failed — see the errors above"
@@ -318,6 +246,6 @@ setup_packages_linux() {
   fi
   # a bare "up to date" would be a ✓ over packages that are not installed
   local note=""
-  [ "$unavailable" -gt 0 ] && note=" ($unavailable unavailable — see the warnings above)"
+  [ "$PKG_UNAVAILABLE" -gt 0 ] && note=" ($PKG_UNAVAILABLE unavailable — see the warnings above)"
   ok_run "Linux packages up to date$note" "would install the Linux packages"
 }

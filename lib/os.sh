@@ -22,17 +22,34 @@ is_linux() { [ "$OS" = "linux" ]; }
 # WSL exposes "microsoft" in the kernel version string
 is_wsl() { grep -qi microsoft /proc/version 2>/dev/null; }
 
+# The os-release predicates below read ${OS_RELEASE_FILE:-/etc/os-release};
+# $OS_RELEASE_FILE exists for the tests.
+
 # Ubuntu, or a derivative — the match is over the whole of /etc/os-release, so
 # ID_LIKE counts too. Backs the @ubuntu tag in packages/apt.txt, for a package
 # that a derivative might not carry.
-is_ubuntu() { grep -qi ubuntu /etc/os-release 2>/dev/null; }
+is_ubuntu() { grep -qi ubuntu "${OS_RELEASE_FILE:-/etc/os-release}" 2>/dev/null; }
+
+# Arch, or a derivative (CachyOS, EndeavourOS, Manjaro): `arch` as a word of ID
+# or ID_LIKE. Not a grep over the whole file like is_ubuntu — CachyOS's own
+# os-release links to archlinux.org, and so might anything else's. Decides
+# pacman over apt for the Linux package and prerequisite steps. In a subshell:
+# sourcing os-release would leak NAME, ID, VERSION … into the run.
+is_arch() {
+  # emptied first: an ID_LIKE inherited from the environment is not this file's
+  # shellcheck source=/dev/null
+  ( ID="" ID_LIKE=""
+    . "${OS_RELEASE_FILE:-/etc/os-release}" 2>/dev/null || exit 1
+    case " $ID $ID_LIKE " in *" arch "*) exit 0 ;; *) exit 1 ;; esac )
+}
 
 # The Ubuntu release codename (resolute, noble, …). UBUNTU_CODENAME first, so a
-# derivative answers with the Ubuntu base its PPAs are built for. In a subshell:
-# sourcing os-release would leak NAME, ID, VERSION … into the run.
+# derivative answers with the Ubuntu base its PPAs are built for. In a subshell,
+# for the same reason as is_arch.
 os_codename() {
   # shellcheck source=/dev/null
-  ( . /etc/os-release 2>/dev/null && printf '%s\n' "${UBUNTU_CODENAME:-$VERSION_CODENAME}" )
+  ( . "${OS_RELEASE_FILE:-/etc/os-release}" 2>/dev/null &&
+    printf '%s\n' "${UBUNTU_CODENAME:-$VERSION_CODENAME}" )
 }
 
 # single idiom for "is this command available?"
