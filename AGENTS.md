@@ -286,7 +286,8 @@ The functions in `home/.functions` (`svenv`, `scpp`, `tunnel`, `pwgen`, `server`
   the `~/.local/bin/bat` symlink as a fallback (`_pkg_alias_bin`).
 - **`hx` on Arch**: the `helix` package installs `/usr/bin/helix` only. `setup/packages-pacman.sh`
   links `~/.local/bin/hx`; `setup/git.sh` falls back to `helix` for `core.editor` when that link is
-  not on the running process's PATH yet.
+  not on the running process's PATH yet. Likewise `zed` installs `/usr/bin/zeditor` only, linked
+  as `~/.local/bin/zed`.
 - **`yq`**: WakeMeOps is unpinned at priority 500. The distro's unrelated python `yq` 3.x loses
   only on version, so `doctor` checks which `yq` actually landed. On Arch `yq` *is* the python
   wrapper and mikefarah's is `go-yq`; the two conflict.

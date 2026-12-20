@@ -7,8 +7,8 @@
 # wants in a current version, so there are no third-party sources to add. A full
 # system upgrade, then one pacman transaction installs packages/pacman.txt and a
 # second one packages/pacman-desktop.txt, and only what they cannot provide comes
-# after — antidote (AUR only, so a git clone) and the `hx` name that Arch does
-# not install helix under.
+# after — antidote (AUR only, so a git clone) and the `hx` and `zed` names that
+# Arch does not install helix and zed under.
 #
 # The AUR is deliberately not used: it needs a helper (paru, yay) that vanilla
 # Arch does not ship, and nothing listed is worth one — see packages/pacman.txt
@@ -66,6 +66,11 @@ setup_packages_pacman() {
   # helix — the package installs /usr/bin/helix, upstream's binary is `hx`, and
   # home/.exports, setup/git.sh and `dot doctor` all go by `hx`
   _pkg_alias_bin helix hx
+
+  # zed — the package installs /usr/bin/zeditor, upstream's CLI is `zed` (as in
+  # `zed .`). A no-op without zed installed, e.g. under WSL, where the Windows
+  # app provides `zed`.
+  _pkg_alias_bin zeditor zed
 
   if [ "$failed" -gt 0 ]; then
     warn "$failed package step(s) failed — see the errors above"

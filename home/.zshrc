@@ -36,4 +36,12 @@ if command -v antidote &>/dev/null; then
   antidote load
 fi
 
+# zed's CLI ships as `zeditor` on Arch, and `./dot packages` links it as
+# ~/.local/bin/zed; the package's completion only knows the first name. After
+# antidote load, which defines compdef (use-omz queues the call until its
+# deferred compinit has loaded _zeditor from $fpath).
+if (( $+functions[compdef] && $+commands[zeditor] )); then
+  compdef _zeditor zed
+fi
+
 command -v starship &>/dev/null && eval "$(starship init zsh)"

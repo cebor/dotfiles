@@ -20,7 +20,7 @@ export DISABLE_AUTO_UPDATE=true
 typeset -U path PATH
 
 # ~/.local/bin: the dot link, winopen (home/.local/bin) and on Linux the
-# batcat -> bat (Ubuntu) and helix -> hx (Arch) links
+# batcat -> bat (Ubuntu) and helix -> hx, zeditor -> zed (Arch) links
 [ -d "$HOME/.local/bin" ] && export PATH="$HOME/.local/bin:$PATH"
 
 # snap binaries on PATH (Linux)
