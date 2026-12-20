@@ -1,0 +1,29 @@
+# Desktop applications for Arch and its derivatives — the counterpart to the
+# cask lines in packages/Brewfile. The command-line tools are in
+# packages/pacman.txt.
+#
+# Same line format and parser as pacman.txt (_pkg_read_list in
+# setup/packages.sh). Official repos only, like there. setup/packages-pacman.sh
+# installs this list in a transaction of its own after pacman.txt, so an app
+# that is unavailable never holds up the command-line tools, and skips it as a
+# whole under WSL, where Windows runs the desktop.
+#
+# Not listed on purpose:
+#
+#   VS Code     Microsoft's build is AUR- or Flatpak-only, and Arch's `code` is
+#               the open-source build without Microsoft's extension marketplace.
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Editors
+# ─────────────────────────────────────────────────────────────────────────────
+zed
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Messaging
+# ─────────────────────────────────────────────────────────────────────────────
+signal-desktop
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Fonts
+# ─────────────────────────────────────────────────────────────────────────────
+ttf-hack-nerd               # the Brewfile's font-hack-nerd-font

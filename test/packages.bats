@@ -129,7 +129,7 @@ git'
 @test "the repo's own package lists parse cleanly on every platform" {
   DOTFILES_ROOT="$REPO_ROOT"
   local list wsl ubuntu
-  for list in apt.txt pacman.txt; do
+  for list in apt.txt pacman.txt pacman-desktop.txt; do
     for wsl in 0 1; do
       for ubuntu in 0 1; do
         platform "$wsl" "$ubuntu"
@@ -335,6 +335,29 @@ exit 0"
   [ "$LOG_ERRORS" -eq 1 ]
   grep -q -- 'pacman -Syu' "$SANDBOX/calls"
   if grep -q -- 'pacman -S ' "$SANDBOX/calls"; then cat "$SANDBOX/calls"; return 1; fi
+}
+
+@test "the Arch desktop list is installed outside WSL only" {
+  DOTFILES_ROOT="$SANDBOX/fix"
+  mkdir -p "$DOTFILES_ROOT/packages"
+  echo clitool > "$DOTFILES_ROOT/packages/pacman.txt"
+  echo guiapp > "$DOTFILES_ROOT/packages/pacman-desktop.txt"
+  DRY_RUN=1
+  local cmd
+  for cmd in sudo pacman; do stub_bin "$cmd" 99; done
+
+  platform 1 1
+  bats_run setup_packages_pacman
+  [[ "$output" == *"--noconfirm clitool"* ]]
+  [[ "$output" == *"--noconfirm guiapp"* ]]
+
+  # Windows runs the desktop under WSL
+  platform 0 1
+  bats_run setup_packages_pacman
+  [[ "$output" == *"--noconfirm clitool"* ]]
+  [[ "$output" != *"guiapp"* ]]
+
+  if [ -f "$SANDBOX/calls" ]; then cat "$SANDBOX/calls"; return 1; fi
 }
 
 @test "Ubuntu installs with apt, never pacman" {

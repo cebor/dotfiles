@@ -17,7 +17,7 @@ and `test/CLAUDE.md` (bats harness).
 | `lib/log.sh` | All output, `run`/`try`/`ok_run` for mutating commands, `confirm`/`ask` for prompts, the warning/error counters. |
 | `lib/link.sh` | The symlink engine and the read-only manifest queries `link_stale` and `link_orphans`. |
 | `setup/*.sh` | One file per step, one public function each (`setup_git`, `setup_locale`, …). |
-| `packages/` | `Brewfile` (macOS), `apt.txt` (Ubuntu) and `pacman.txt` (Arch). |
+| `packages/` | `Brewfile` (macOS), `apt.txt` (Ubuntu), `pacman.txt` and `pacman-desktop.txt` (Arch). |
 | `home/` | Mirrors `$HOME` 1:1. |
 | `test/` | bats suite behind `./dot test`, plus `ci-deps.sh` and the `Dockerfile` shared with `.gitlab-ci.yml`. |
 
@@ -108,11 +108,12 @@ This step installs what `packages` needs: the Xcode CLI tools and Homebrew on ma
 
   The sources and their guards and failure policy are documented in `setup/CLAUDE.md`.
 - **Arch**: `setup/packages-pacman.sh` installs all of `packages/pacman.txt` in **one** pacman
-  transaction from the official repos (a derivative's own, like CachyOS's, included). No AUR, no
-  third-party sources. After it only antidote (clone) and the `~/.local/bin/hx` link, because
-  Arch installs helix as `helix`.
-- **`packages/apt.txt`** and **`packages/pacman.txt`** are the only places Linux package names
-  live.
+  transaction from the official repos (a derivative's own, like CachyOS's, included), then the
+  desktop applications in `packages/pacman-desktop.txt` in a second one, which is skipped under
+  WSL. No AUR, no third-party sources. After them only antidote (clone) and the
+  `~/.local/bin/hx` link, because Arch installs helix as `helix`.
+- **`packages/apt.txt`**, **`packages/pacman.txt`** and **`packages/pacman-desktop.txt`** are the
+  only places Linux package names live.
   - Line format: `name [@tag] [# comment]`. Tags are `@wsl`, `@!wsl` and `@ubuntu`; e.g. `xclip`
     and `wl-clipboard` are `@!wsl`.
   - An unknown tag warns and drops the line rather than guessing.
@@ -240,7 +241,8 @@ The suite pins the rules that nothing else enforces. **This list is authoritativ
   fail on their own, and fails when none got through
 - Arch and its derivatives install with pacman, everything else with apt; `is_arch` goes by
   `ID`/`ID_LIKE`, not by a match anywhere in os-release
-- on Arch, a failed system upgrade installs nothing
+- on Arch, a failed system upgrade installs nothing, and the desktop list is never installed
+  under WSL
 - `_pkg_alias_bin` never links over a real file
 - the manifest carries forward a link that could not be removed, in `link_tree` and `link_unlink`
 - the stdout/stderr split of the report and the prompts
@@ -269,7 +271,7 @@ The functions in `home/.functions` (`svenv`, `scpp`, `tunnel`, `pwgen`, `server`
 
 | Task | Steps |
 | --- | --- |
-| Add a package | `packages/Brewfile`, `packages/apt.txt` and `packages/pacman.txt` (tag Linux-subset lines) → `./dot packages`. New apt source: add an `_apt_repo_*` in `setup/packages-apt.sh` first. |
+| Add a package | `packages/Brewfile`, `packages/apt.txt` and `packages/pacman.txt` (tag Linux-subset lines; desktop apps on Arch in `packages/pacman-desktop.txt`) → `./dot packages`. New apt source: add an `_apt_repo_*` in `setup/packages-apt.sh` first. |
 | Add an alias / zsh plugin | `home/.aliases` / `home/.zsh_plugins.txt` → `exec zsh` |
 | Add a config file | place it under `home/` at its `$HOME` path → `./dot sync` |
 | Change a macOS setting | `setup/macos-defaults.sh` → `./dot configure macos` |

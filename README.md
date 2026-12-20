@@ -74,7 +74,8 @@ Three phases, each runnable on its own:
    `packages/apt.txt` in one go (helix as `hx` from Ubuntu 26.04 on), then antidote, starship and,
    on older releases, the helix snap, which apt cannot provide. On Arch and its derivatives it is
    `packages/pacman.txt` in one pacman transaction (with a full system upgrade — Arch has no
-   partial ones), then antidote. Everywhere it then installs
+   partial ones), the desktop apps in `packages/pacman-desktop.txt` (not under WSL), then
+   antidote. Everywhere it then installs
    rustup from its upstream installer, which puts `~/.cargo/bin` on PATH itself via the local
    `~/.zshenv`; bun and pnpm are ordinary packages (WakeMeOps on Ubuntu, the official repos on
    Arch, Homebrew on macOS).
@@ -126,7 +127,8 @@ manifest at `~/.local/state/dotfiles/manifest`.
 ├── packages/
 │   ├── Brewfile           #   brew, cask, mas
 │   ├── apt.txt            #   apt list: name [@tag] [# comment]
-│   └── pacman.txt         #   pacman list, same format
+│   ├── pacman.txt         #   pacman list, same format
+│   └── pacman-desktop.txt #   Arch desktop apps, same format
 └── test/                  # bats suite, run by ./dot test
     ├── helper.bash        #   sandbox $HOME, command stubs, filesystem snapshots
     ├── *.bats             #   one file per unit under test, plus cli.bats end to end
@@ -169,7 +171,7 @@ which Ubuntu 26.04 no longer ships) hands the file to Windows.
 
 | | macOS | Ubuntu / WSL2 | Arch / CachyOS |
 | --- | --- | --- | --- |
-| Packages | `packages/Brewfile` (brew, cask, mas) | `packages/apt.txt` (+ WakeMeOps, git PPA, NodeSource), helix as `hx` (a snap before 26.04) | `packages/pacman.txt`, official repos only; `wrk` (AUR) is left out |
+| Packages | `packages/Brewfile` (brew, cask, mas) | `packages/apt.txt` (+ WakeMeOps, git PPA, NodeSource), helix as `hx` (a snap before 26.04) | `packages/pacman.txt` + `packages/pacman-desktop.txt` (desktop apps), official repos only; `wrk` (AUR) and VS Code are left out |
 | Prerequisites | Xcode CLI tools + Homebrew | apt: `git`, `curl`, `ca-certificates`, `gnupg`, `software-properties-common` | pacman: `git`, `curl`, `ca-certificates` |
 | System update (`upg`) | `softwareupdate` | `apt full-upgrade` + `autoremove` | `pacman -Syu` |
 | Git credentials | `osxkeychain` | 1 h cache (libsecret if a helper is on PATH) | libsecret (git ships the helper) |
@@ -191,7 +193,7 @@ config exists exactly once.
 | --- | --- |
 | Add an alias | edit `home/.aliases` → `exec zsh` (it is already linked) |
 | Add a config file | put it at its `$HOME` path under `home/` → `./dot sync` |
-| Add a package | edit `packages/Brewfile`, `packages/apt.txt` and `packages/pacman.txt` → `./dot packages` |
+| Add a package | edit `packages/Brewfile`, `packages/apt.txt` and `packages/pacman.txt` (Arch desktop apps: `packages/pacman-desktop.txt`) → `./dot packages` |
 | Add a zsh plugin | edit `home/.zsh_plugins.txt` → `exec zsh` |
 | Change a macOS setting | edit `setup/macos-defaults.sh` → `./dot configure macos` |
 | Change the locale | edit `LANG` in `home/.exports` → `./dot configure locale` |

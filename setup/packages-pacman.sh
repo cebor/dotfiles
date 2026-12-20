@@ -5,9 +5,10 @@
 #
 # Much shorter than the apt step: the official repos carry everything this repo
 # wants in a current version, so there are no third-party sources to add. A full
-# system upgrade, then one pacman transaction installs packages/pacman.txt, and
-# only what it cannot provide comes after — antidote (AUR only, so a git clone)
-# and the `hx` name that Arch does not install helix under.
+# system upgrade, then one pacman transaction installs packages/pacman.txt and a
+# second one packages/pacman-desktop.txt, and only what they cannot provide comes
+# after — antidote (AUR only, so a git clone) and the `hx` name that Arch does
+# not install helix under.
 #
 # The AUR is deliberately not used: it needs a helper (paru, yay) that vanilla
 # Arch does not ship, and nothing listed is worth one — see packages/pacman.txt
@@ -17,7 +18,7 @@
 # guarded, so re-running is cheap.
 
 setup_packages_pacman() {
-  local failed=0
+  local failed=0 unavailable=0
 
   # --- 1. the system upgrade --------------------------------------------------
   # Arch does not support partial upgrades: `pacman -S foo` against freshly
@@ -41,6 +42,19 @@ setup_packages_pacman() {
     info "pacman packages from packages/pacman.txt"
     _pkg_read_list pacman.txt
     _pkg_install sudo pacman -S --needed --noconfirm || failed=$((failed + 1))
+    unavailable=$PKG_UNAVAILABLE
+
+    # The desktop apps in a transaction of their own, so that one of them being
+    # unavailable never sends the command-line tools into the per-package
+    # fallback. Not under WSL: Windows runs the desktop there.
+    if is_wsl; then
+      skip "desktop packages (WSL)"
+    else
+      info "desktop packages from packages/pacman-desktop.txt"
+      _pkg_read_list pacman-desktop.txt
+      _pkg_install sudo pacman -S --needed --noconfirm || failed=$((failed + 1))
+      unavailable=$((unavailable + PKG_UNAVAILABLE))
+    fi
   else
     err "pacman -Syu failed — installing nothing on a system out of sync with its databases"
     failed=$((failed + 1))
@@ -59,6 +73,6 @@ setup_packages_pacman() {
   fi
   # a bare "up to date" would be a ✓ over packages that are not installed
   local note=""
-  [ "$PKG_UNAVAILABLE" -gt 0 ] && note=" ($PKG_UNAVAILABLE unavailable — see the warnings above)"
+  [ "$unavailable" -gt 0 ] && note=" ($unavailable unavailable — see the warnings above)"
   ok_run "Linux packages up to date$note" "would install the Linux packages"
 }

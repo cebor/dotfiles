@@ -2,7 +2,8 @@
 
 # Package installation, dispatched by platform:
 #   macOS              -> packages/Brewfile via `brew bundle`
-#   Arch or derivative -> setup/packages-pacman.sh (packages/pacman.txt)
+#   Arch or derivative -> setup/packages-pacman.sh (packages/pacman.txt and
+#                         packages/pacman-desktop.txt)
 #   any other Linux    -> setup/packages-apt.sh (apt sources, then packages/apt.txt)
 #
 # The private helpers below are shared by the two Linux steps. Those files are
@@ -59,7 +60,7 @@ setup_packages() {
   return "$rc"
 }
 
-# Read packages/$1 (apt.txt, pacman.txt) into the global $PKG_LIST — the names
+# Read packages/$1 (apt.txt, pacman.txt, …) into the global $PKG_LIST — the names
 # that apply to this machine — dropping the lines whose tag does not match it.
 # Line format: `name [@tag] [# comment]`. The array is declared inside the
 # function, not at file scope: like every setup/*.sh this one must do nothing at

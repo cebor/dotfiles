@@ -25,6 +25,9 @@ package), `_pkg_antidote` and `_pkg_alias_bin` (a distro-renamed binary under it
   `pacman -Syu`.
 - `--noconfirm` answers a conflict prompt with its default, no; the package then shows up as
   unavailable rather than hanging the run.
+- Desktop applications live in `packages/pacman-desktop.txt`, installed in a second transaction
+  after `pacman.txt` so that an unavailable app never sends the command-line tools into the
+  per-package fallback. Skipped as a whole under WSL.
 
 ## Third-party apt sources (`packages-apt.sh`)
 

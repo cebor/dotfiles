@@ -12,6 +12,7 @@
 # Everything comes from the official repos (a derivative's own repos, like
 # CachyOS's, take part automatically), installed by setup/packages-pacman.sh in
 # one transaction. Only antidote (git clone) is installed separately there.
+# Desktop applications have a list of their own, packages/pacman-desktop.txt.
 #
 # Not listed on purpose:
 #
@@ -84,14 +85,6 @@ mtr                         # ncurses only; the GTK front end is a separate pack
 # ─────────────────────────────────────────────────────────────────────────────
 xclip             @!wsl
 wl-clipboard      @!wsl
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Fonts
-#
-# The Brewfile's font-hack-nerd-font. Not under WSL: the Windows terminal
-# renders, with Windows' fonts.
-# ─────────────────────────────────────────────────────────────────────────────
-ttf-hack-nerd     @!wsl
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Misc
