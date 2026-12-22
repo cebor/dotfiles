@@ -3,6 +3,7 @@ getantidote/use-omz
 ohmyzsh/ohmyzsh path:lib
 ohmyzsh/ohmyzsh path:plugins/git
 ohmyzsh/ohmyzsh path:plugins/extract
+ohmyzsh/ohmyzsh path:plugins/rust
 # has_brew is defined in .zshrc — macOS only
 ohmyzsh/ohmyzsh path:plugins/brew conditional:has_brew
 
