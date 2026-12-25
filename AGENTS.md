@@ -4,8 +4,8 @@ Personal dotfiles for macOS, WSL2/Ubuntu and Arch (CachyOS). One entrypoint, `do
 symlinked out of `home/` into `$HOME`. `./dot help` has the full usage; `README.md` is the
 user-facing guide.
 
-More specific guidance lives next to the code: `setup/CLAUDE.md` (apt sources, pacman, toolchains)
-and `test/CLAUDE.md` (bats harness).
+More specific guidance lives next to the code: `setup/AGENTS.md` (apt sources, pacman, toolchains)
+and `test/AGENTS.md` (bats harness).
 
 ## Layout
 
@@ -106,7 +106,7 @@ This step installs what `packages` needs: the Xcode CLI tools and Homebrew on ma
   - starship (upstream installer)
   - `~/.bun/_bun`, the zsh completion that the bun deb lacks
 
-  The sources and their guards and failure policy are documented in `setup/CLAUDE.md`.
+  The sources and their guards and failure policy are documented in `setup/AGENTS.md`.
 - **Arch**: `setup/packages-pacman.sh` installs all of `packages/pacman.txt` in **one** pacman
   transaction from the official repos (a derivative's own, like CachyOS's, included), then the
   desktop applications in `packages/pacman-desktop.txt` in a second one, which is skipped under
